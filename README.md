@@ -74,3 +74,7 @@ More tries give better balance but take longer.
 
 SVGs are full size. Each path carries a Shaper Origin cut depth of half of
 `--thickness` (0.5 in); other CAM software ignores it, so set the depth there.
+
+## License
+
+[MIT](LICENSE)

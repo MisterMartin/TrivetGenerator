@@ -14,10 +14,19 @@ halfway through from the back, so light shows where they cross.
     python3 trivet.py --count 12                      # twelve designs and a gallery picture
     python3 trivet.py --pattern spiral --blank circle
     python3 trivet.py --cutter 1/8 --size 8           # inches; 6mm also works
+    python3 trivet.py --out my-trivets                # save somewhere other than designs/
     python3 trivet.py --list                          # describe the patterns
     python3 trivet.py --help                          # every option
 
-Each design gets its own folder in `designs/`:
+Options for the layout and the output folder:
+
+| Option | What it sets | Default |
+|---|---|---|
+| `--out` | Folder to save designs in; created if needed | `designs` |
+| `--margin` | Least uncut border around the edge | 0.3 in |
+| `--web` | Least wood between slots; can't be less than the cutter diameter | the cutter diameter |
+
+Each design gets its own folder in `designs/`, or in the `--out` folder:
 
 | File | What it is |
 |---|---|

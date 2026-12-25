@@ -56,6 +56,8 @@ def code(c,t,x,y,w,size=9):
 FW=W-2*M
 y=para(c,'Trivet gallery',st(24,'#222222',True),M,H-40,FW)
 y=para(c,'Two-sided trivet designs made with trivet.py. Slots are cut halfway through from the top and halfway through from the back, and light shows where they cross.',st(10.5),M,y-6,FW)
+REPO='https://github.com/MisterMartin/TrivetGenerator'
+y=para(c,'Get the program and the cutting files at <a href="%s" color="#1a5fb4">%s</a>'%(REPO,REPO[8:]),st(10.5),M,y-6,FW)
 def head(t,y): return para(c,t,st(14,'#222222',True),M,y-16,FW)-5
 y=head('Running trivet.py',y)
 y=para(c,'You need Python 3.8 or later. In a terminal, go to the folder that holds trivet.py and install the libraries once:',st(10),M,y,FW)
@@ -69,16 +71,19 @@ for o,t in [('--pattern','bars, zigzag, waves, flow, pinwheel, spiral, ripple, b
  ('--blank','square, circle, hexagon, or random (default)'),
  ('--mode','How the back is cut. flip: same file; rotate: same file, wood also turned; two: separate back file. Default auto'),
  ('--size','Diameter, side, or hexagon width across the flats. Default 7 in'),
- ('--cutter','Cutter diameter. Default 0.25 in. At least this much wood is left between slots'),
+ ('--cutter','Cutter diameter. Default 0.25 in'),
+ ('--web','Least wood between slots. Default, and smallest allowed: the cutter diameter'),
+ ('--margin','Least uncut border around the edge. Default 0.3 in'),
  ('--clearance','Slot width beyond the cutter, for the finish pass. Default 0.03 in'),
  ('--thickness','Wood thickness; each side is cut half this deep. Default 0.5 in'),
  ('--tries','Candidates compared per design. More is slower but better balanced. Default 40'),
- ('--seed','A whole number, or random for a new design every run. Default 83705')]:
+ ('--seed','A whole number, or random for a new design every run. Default 83705'),
+ ('--out','Folder to save designs in; created if needed. Default designs')]:
     c.setFont('Courier',9); c.setFillColor('#222222'); c.drawString(M,y-10,o)
     y=para(c,t,st(9.5),M+82,y,FW-82)-3
 y=para(c,'Lengths are in inches: 0.25, 1/4 and 6mm all work.',st(9.5),M,y-3,FW)
 y=head('What you get',y)
-y=para(c,'Each design is saved in its own folder inside <b>designs</b>, with the SVG cutting paths, a preview picture, cutting steps (how_to_cut.txt) and the settings used (details.json). '
+y=para(c,'Each design is saved in its own folder inside <b>designs</b>, or the folder you name with --out, with the SVG cutting paths, a preview picture, cutting steps (how_to_cut.txt) and the settings used (details.json). '
  'Every design page here shows the command that recreates it.',st(10),M,y,FW)
 assert y>40,y
 c.bookmarkPage('run'); c.addOutlineEntry('Running trivet.py','run'); foot(1); c.showPage()

@@ -1,0 +1,10 @@
+Blank: 7 in circle, 0.5 in thick
+Cutter: 0.25 in. Slots are 0.28 in wide, leaving 0.015 in per side for the finish pass.
+Cut depth: half the thickness, 0.25 in, from each side.
+
+1. Top: cut the slots in cube_circle_83705-1.svg.
+2. Flip the wood left-to-right, like turning a page.
+3. Do not turn it. Back: cut the slots in cube_circle_83705-1.svg again.
+
+Keep the blank centred on the same point for both sides.
+Cut the outline path once, after the slots, if the blank is not already to size.

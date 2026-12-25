@@ -1,0 +1,35 @@
+{
+  "pattern": "waves",
+  "blank": "random",
+  "mode": "rotate",
+  "size": 7.0,
+  "cutter": 0.25,
+  "clearance": 0.03,
+  "web": null,
+  "margin": 0.3,
+  "thickness": 0.5,
+  "count": 1,
+  "tries": 30,
+  "seed": 83705,
+  "out": "gallery",
+  "number": 1,
+  "parameters": {
+    "spacing": 0.6594649910252596,
+    "wavelength": 1.50647883526246,
+    "slope": 0.5667483609293061
+  },
+  "measurements": {
+    "web": 0.30085913001657716,
+    "cut_share": 0.2967751343884252,
+    "largest_uncut": 1.2188853932725363,
+    "windows": 61,
+    "specks": 0,
+    "open_share": 0.1395065321279471,
+    "largest_dark": 1.2188853932725363,
+    "longest_window": 1.0816976367175093,
+    "unevenness": 0.19361143148712648,
+    "off_centre": 0.06150149869945518,
+    "hidden_ends": 0
+  },
+  "score": 74.9317449865091
+}

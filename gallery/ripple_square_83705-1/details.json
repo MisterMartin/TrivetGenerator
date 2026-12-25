@@ -1,0 +1,34 @@
+{
+  "pattern": "ripple",
+  "blank": "random",
+  "mode": "flip",
+  "size": 7.0,
+  "cutter": 0.25,
+  "clearance": 0.03,
+  "web": null,
+  "margin": 0.3,
+  "thickness": 0.5,
+  "count": 1,
+  "tries": 30,
+  "seed": 83705,
+  "out": "gallery",
+  "number": 1,
+  "parameters": {
+    "spacing": 0.6805066260307423,
+    "source_offset": 3.7561079168010942
+  },
+  "measurements": {
+    "web": 0.4004174483953208,
+    "cut_share": 0.2746883088612199,
+    "largest_uncut": 1.5863130405124963,
+    "windows": 52,
+    "specks": 0,
+    "open_share": 0.10196054419439028,
+    "largest_dark": 1.5863130405124963,
+    "longest_window": 1.1198441582425023,
+    "unevenness": 0.22372678971817195,
+    "off_centre": 2.1256572481411775e-15,
+    "hidden_ends": 0
+  },
+  "score": 67.14670242303154
+}

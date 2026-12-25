@@ -1,0 +1,36 @@
+{
+  "pattern": "spiral",
+  "blank": "circle",
+  "mode": "two",
+  "size": 7.0,
+  "cutter": 0.25,
+  "clearance": 0.03,
+  "web": null,
+  "margin": 0.3,
+  "thickness": 0.5,
+  "count": 1,
+  "tries": 40,
+  "seed": 83709,
+  "out": "gallery",
+  "number": 1,
+  "parameters": {
+    "arms": 5,
+    "spacing": 0.7276904770487065,
+    "back_turn": 60,
+    "back_mirrored": true
+  },
+  "measurements": {
+    "web": 0.3420723415221278,
+    "cut_share": 0.2718934475021397,
+    "largest_uncut": 1.3376734700591173,
+    "windows": 35,
+    "specks": 0,
+    "open_share": 0.10526403852139171,
+    "largest_dark": 1.4262636940622162,
+    "longest_window": 1.277320086534296,
+    "unevenness": 0.21017044744191712,
+    "off_centre": 4.790045199010576e-16,
+    "hidden_ends": 0
+  },
+  "score": 72.28462001204485
+}

@@ -1,0 +1,34 @@
+{
+  "pattern": "basket",
+  "blank": "random",
+  "mode": "rotate",
+  "size": 7.0,
+  "cutter": 0.25,
+  "clearance": 0.03,
+  "web": null,
+  "margin": 0.3,
+  "thickness": 0.5,
+  "count": 1,
+  "tries": 30,
+  "seed": 83705,
+  "out": "gallery",
+  "number": 1,
+  "parameters": {
+    "slots_per_block": 3,
+    "spacing": 0.7388888888888889
+  },
+  "measurements": {
+    "web": 0.4588888888888887,
+    "cut_share": 0.263058775218134,
+    "largest_uncut": 0.7177133829043458,
+    "windows": 81,
+    "specks": 0,
+    "open_share": 0.11461099498883502,
+    "largest_dark": 0.725711934930107,
+    "longest_window": 0.395979797464467,
+    "unevenness": 0.14141716987316394,
+    "off_centre": 5.136755477023445e-16,
+    "hidden_ends": 0
+  },
+  "score": 89.94896911255555
+}

@@ -1,0 +1,37 @@
+{
+  "pattern": "pinwheel",
+  "blank": "random",
+  "mode": "two",
+  "size": 7.0,
+  "cutter": 0.25,
+  "clearance": 0.03,
+  "web": null,
+  "margin": 0.3,
+  "thickness": 0.5,
+  "count": 1,
+  "tries": 30,
+  "seed": 83705,
+  "out": "gallery",
+  "number": 1,
+  "parameters": {
+    "arms": 7,
+    "twist_degrees": 96.11085173990348,
+    "centre": 0.6617602482062165,
+    "back_turn": 120,
+    "back_mirrored": true
+  },
+  "measurements": {
+    "web": 0.26150112579250967,
+    "cut_share": 0.22862886685214534,
+    "largest_uncut": 1.2649110640673518,
+    "windows": 56,
+    "specks": 0,
+    "open_share": 0.10655338072915416,
+    "largest_dark": 1.313987847166023,
+    "longest_window": 0.5864658932529822,
+    "unevenness": 0.14581842205046008,
+    "off_centre": 2.596930644624292e-16,
+    "hidden_ends": 0
+  },
+  "score": 78.85648615804162
+}

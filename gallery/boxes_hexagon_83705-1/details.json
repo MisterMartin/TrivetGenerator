@@ -1,0 +1,37 @@
+{
+  "pattern": "boxes",
+  "blank": "random",
+  "mode": "two",
+  "size": 7.0,
+  "cutter": 0.25,
+  "clearance": 0.03,
+  "web": null,
+  "margin": 0.3,
+  "thickness": 0.5,
+  "count": 1,
+  "tries": 30,
+  "seed": 83705,
+  "out": "gallery",
+  "number": 1,
+  "parameters": {
+    "sides": 3,
+    "spacing": 0.55727295494842,
+    "turn": 60.0,
+    "back_turn": 60.0,
+    "back_mirrored": false
+  },
+  "measurements": {
+    "web": 0.2772729549484187,
+    "cut_share": 0.30792416226427644,
+    "largest_uncut": 1.5802534027352386,
+    "windows": 72,
+    "specks": 0,
+    "open_share": 0.13357510056724642,
+    "largest_dark": 1.8400319673131753,
+    "longest_window": 0.6466323014923815,
+    "unevenness": 0.22810742151661176,
+    "off_centre": 0.030185805154380612,
+    "hidden_ends": 0
+  },
+  "score": 62.5518329922807
+}

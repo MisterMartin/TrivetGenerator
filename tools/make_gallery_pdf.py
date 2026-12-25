@@ -60,8 +60,8 @@ def head(t,y): return para(c,t,st(14,'#222222',True),M,y-16,FW)-5
 y=head('Running trivet.py',y)
 y=para(c,'You need Python 3.8 or later. In a terminal, go to the folder that holds trivet.py and install the libraries once:',st(10),M,y,FW)
 y=code(c,'python3 -m pip install -r requirements.txt',M,y-5,FW)
-y=para(c,'Then make a design. With no options, it picks everything at random:',st(10),M,y-9,FW)
-y=code(c,'python3 trivet.py',M,y-5,FW)
+y=para(c,'Then make a design. The same command always gives the same design. For a new one every time, add --seed random:',st(10),M,y-9,FW)
+y=code(c,'python3 trivet.py\npython3 trivet.py --seed random',M,y-5,FW)
 y=para(c,'More examples:',st(10),M,y-9,FW)
 y=code(c,'python3 trivet.py --count 12                         # twelve designs and a gallery picture\npython3 trivet.py --pattern waves --blank square\npython3 trivet.py --cutter 1/8 --size 8\npython3 trivet.py --list                             # describe the patterns\npython3 trivet.py --help                             # every option',M,y-5,FW,8.6)
 y=head('Main options',y)
@@ -73,7 +73,7 @@ for o,t in [('--pattern','bars, zigzag, waves, flow, pinwheel, spiral, ripple, b
  ('--clearance','Slot width beyond the cutter, for the finish pass. Default 0.03 in'),
  ('--thickness','Wood thickness; each side is cut half this deep. Default 0.5 in'),
  ('--tries','Candidates compared per design. More is slower but better balanced. Default 40'),
- ('--seed','Any whole number. The same seed and options give the same design again')]:
+ ('--seed','A whole number, or random for a new design every run. Default 83705')]:
     c.setFont('Courier',9); c.setFillColor('#222222'); c.drawString(M,y-10,o)
     y=para(c,t,st(9.5),M+82,y,FW-82)-3
 y=para(c,'Lengths are in inches: 0.25, 1/4 and 6mm all work.',st(9.5),M,y-3,FW)

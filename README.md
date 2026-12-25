@@ -9,7 +9,8 @@ halfway through from the back, so light shows where they cross.
 
 ## Use
 
-    python3 trivet.py                                 # one random design
+    python3 trivet.py                                 # one design, the same every time
+    python3 trivet.py --seed random                   # a new design every time
     python3 trivet.py --count 12                      # twelve designs and a gallery picture
     python3 trivet.py --pattern spiral --blank circle
     python3 trivet.py --cutter 1/8 --size 8           # inches; 6mm also works
@@ -26,7 +27,9 @@ Each design gets its own folder in `designs/`:
 | `how_to_cut.txt` | Which file to cut, and how to flip and turn the wood |
 | `details.json` | Settings and measurements |
 
-To make a design again, repeat the command with the `seed` in its `details.json`.
+The same command always gives the same design, because `--seed` defaults to
+83705. Use another number for a different design, or `--seed random` for a new
+one every run. To repeat a random one, use the `seed` in its `details.json`.
 
 ## Gallery
 

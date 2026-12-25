@@ -4,7 +4,8 @@
 Slots are cut halfway through from the top, the wood is flipped, and slots are
 cut halfway through from the back. Light shows wherever the two sets cross.
 
-    python trivet.py                         one random design
+    python trivet.py                         one design, the same every time
+    python trivet.py --seed random           a new design every time
     python trivet.py --pattern spiral        choose the pattern
     python trivet.py --count 12              twelve designs plus a gallery image
     python trivet.py --list                  describe the patterns
@@ -31,6 +32,7 @@ from shapely.ops import substring, unary_union
 TAU = 2 * math.pi
 UNITS = 72          # SVG user units per inch, as in the sample files
 STEP = 0.04         # spacing of points along curved centrelines, inches
+SEED = 83705        # used when --seed is not given; made most of the gallery
 TOL = 0.0008        # how closely exported arcs follow the geometry, inches
 
 
@@ -845,6 +847,15 @@ def length(text):
     return v
 
 
+def seed_value(text):
+    if text.strip().lower() == "random":
+        return random.SystemRandom().randrange(10 ** 6)
+    try:
+        return int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError("must be a whole number or 'random', not %r" % text)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Create two-sided CNC trivet designs.",
                                  epilog="Lengths are inches: 0.25, 1/4 or 6mm all work.")
@@ -860,7 +871,8 @@ def main(argv=None):
     ap.add_argument("--thickness", type=length, default=0.5, help="wood thickness (default 0.5)")
     ap.add_argument("--count", type=int, default=1, help="number of designs")
     ap.add_argument("--tries", type=int, default=40, help="candidates considered per design (default 40)")
-    ap.add_argument("--seed", type=int, help="repeat an earlier run")
+    ap.add_argument("--seed", type=seed_value,
+                    help="a whole number, or 'random' for new designs every run (default %d)" % SEED)
     ap.add_argument("--out", type=Path, default=Path("designs"), help="output folder (default designs)")
     ap.add_argument("--list", action="store_true", help="describe the patterns and exit")
     a = ap.parse_args(argv)
@@ -882,7 +894,10 @@ def main(argv=None):
         if not names:
             ap.error("%s works with: %s" % (a.pattern, ", ".join(PATTERNS[a.pattern]["modes"])))
 
-    seed = a.seed if a.seed is not None else random.SystemRandom().randrange(10 ** 6)
+    seed = SEED if a.seed is None else a.seed
+    if a.seed is None:
+        print("Using the default seed %d, so this command always gives the same result. "
+              "For something new, add --seed random" % SEED)
     made, bag = [], []
     for i in range(a.count):
         rng = random.Random("%d/%d/%s" % (seed, i, a.pattern))

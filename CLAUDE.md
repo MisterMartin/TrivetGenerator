@@ -49,7 +49,7 @@ searches up to five times longer if none pass.
 - Hexagon size is across the flats, with points at left and right.
 - The Shaper Origin attribute `shaper:cutDepth` is in metres and is half the thickness, copied from the user's hexagon files.
 - Slot outlines are exported as lines and true arcs within 0.0008 in.
-- Same seed and options give the same design. Changing a pattern, the limits, the score or the order of random calls breaks the commands listed in `README.md` and the PDF. The SVGs in `gallery/` are the lasting copies. If results change, rerun the commands and update both documents.
+- Same seed and options give the same design. `--seed` defaults to 83705 (`SEED`) by the user's choice; `--seed random` picks one. Changing a pattern, the limits, the score or the order of random calls breaks the commands listed in `README.md` and the PDF. The SVGs in `gallery/` are the lasting copies. If results change, rerun the commands and update both documents.
 
 ## Background to the numbers
 

@@ -1,0 +1,84 @@
+# Trivet generator
+
+`trivet.py` creates two-sided wooden trivet designs for a CNC router: slots cut
+halfway through from the top, wood flipped, slots cut halfway through from the
+back. Light shows where the two sets cross. It writes SVG cutting paths, preview
+images and cutting steps. `README.md` covers usage and options.
+
+## Layout
+
+- `trivet.py`: the whole program. Needs numpy, shapely 2, pillow (`requirements.txt`).
+- `gallery/`: twelve chosen designs, `gallery.png` and `trivet_gallery.pdf`. Tracked in git.
+- `designs/`: default output, ignored by git. The user's own trial designs land here; don't delete them without asking.
+- `svg-samples/`, `images/`: the user's original designs and photos of the finished pieces.
+- `tools/verify.py`: independent check of exported files. Also needs svgelements.
+- `tools/make_gallery_pdf.py`: rebuilds the PDF. Also needs reportlab (below 3.7 on Python 3.8).
+
+The user's Mac has Python 3.8.2, so keep the code compatible with it. Install
+the tools' extra libraries in a virtual environment outside Google Drive.
+
+## The user's design rules
+
+1. A design is one file used on both sides (wood flipped, or flipped and turned), or two files (wood flipped only).
+2. The same shape appears on both faces.
+3. The cutter diameter is selectable; default 1/4 in.
+4. Paths are closed shapes slightly wider than the cutter, for a roughing pass and a finish pass.
+5. At least one cutter diameter of wood remains between slots on a face.
+6. No large uncut areas.
+7. Most important: the see-through crossings are frequent and evenly spread, so the piece feels balanced.
+8. Both ends of every slot show completely through a slot on the other face.
+
+## How it works
+
+`attempt()` makes one candidate: pattern function -> `layout()` ->
+`end_on_crossings()` -> `widen()` -> `measure()` -> `problems()` and
+`one_piece()`. `create()` keeps the best `score()` of `--tries` candidates, and
+searches up to five times longer if none pass.
+
+- **Patterns** return centrelines that overrun the blank, most important first. `@pattern(modes, blanks)` registers one, with the ways it can be cut and the blanks it suits. The docstring is its `--list` description.
+- **`layout()`** trims centrelines to the border and to each other. This is what guarantees rule 5.
+- **`end_on_crossings()`** guarantees rule 8. Slots on both faces have equal width, so an end shows fully exactly when it sits on an opposite centreline. Trimming one path can remove a crossing another needs, so it repeats until stable. With one file for both faces, both copies of a path must be trimmed alike.
+- **`one_piece()`** checks that all the wood stays joined through the two layers.
+- **`problems()`** holds the hard limits, **`score()`** the preference for even light.
+
+## Conventions that are easy to break
+
+- Units are inches, origin at the centre, y down. SVGs are 72 units per inch with real `in` sizes, like the samples.
+- Both faces are held as seen from the top. A separate back file is mirrored only on export.
+- The flip is left to right, like a page. For `rotate`, the wood is then turned clockwise by 90 degrees, or 60 for a hexagon so its outline still lines up. `back_from_same_file()`, `how_to_cut()` and `tools/verify.py` must agree on this.
+- Hexagon size is across the flats, with points at left and right.
+- The Shaper Origin attribute `shaper:cutDepth` is in metres and is half the thickness, copied from the user's hexagon files.
+- Slot outlines are exported as lines and true arcs within 0.0008 in.
+- Same seed and options give the same design. Changing a pattern, the limits, the score or the order of random calls breaks the commands listed in `README.md` and the PDF. The SVGs in `gallery/` are the lasting copies. If results change, rerun the commands and update both documents.
+
+## Background to the numbers
+
+- The limits in `problems()` were set by measuring the user's finished trivets, which all meet the light and coverage limits. Two of them break rule 5: Arcs narrows to about 0.14 in, the hexagon to 0.22 in.
+- The samples' slots are about 0.26 to 0.28 in wide for a 1/4 in cutter, hence the 0.03 in clearance.
+- The minimum border went from 0.45 to 0.3 in when rule 8 was added, because trimmed ends already leave extra wood at the edge.
+- `boxes` is not offered at random on squares, and `basket` only suits squares. `spiral`, `boxes`, `ripple` and `chevron` pass least often.
+
+## After changing the generator
+
+1. Make designs in a temporary folder, covering every pattern, all three modes and blanks, and other cutters (1/8, 6mm, 3/8).
+2. Run `python3 tools/verify.py FOLDER`. Everything should be OK.
+3. Look at the preview images. Passing the checks does not mean it looks good.
+
+A candidate takes roughly 0.2 s and a design about 10 s, so run patterns in
+parallel. Building the measurements on distances to whole polygons was several
+times slower than the present nearest-edge-point method.
+
+## Git and Google Drive
+
+The project stays in Google Drive by the user's choice. Drive puts empty
+`Icon<carriage return>` files in every folder, including `.git`, which causes
+`bad ref` errors. The user's shell function `fixgit` (in `~/.zshrc` and
+`~/.bashrc`) removes them and `.DS_Store` from `.git`. `.gitignore` covers the
+rest. The user makes the commits.
+
+## Not settled yet
+
+- Wood thickness: 1/2 in is assumed, not confirmed. It sets the cut depth.
+- Whether 0.03 in clearance, 7 in size and the 0.3 in border suit the user.
+- Which designs the user likes. The score should be tuned to that.
+- Nothing has been reported as cut, or loaded into CNC software, yet.

@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Check exported designs without using any trivet.py code.
+
+    python3 tools/verify.py gallery designs
+
+Reads only the SVG and details.json files, simulates flipping (and turning) the
+wood, and checks: closed paths, wood between slots, cutter fit, border, light
+area, and that both ends of every slot show completely through.
+Needs: numpy, shapely, svgelements.
+"""
+import glob
+import json
+import math
+import os
+import sys
+
+import numpy as np
+import svgelements as S
+from shapely import affinity
+from shapely.geometry import Point, Polygon
+from shapely.ops import unary_union
+
+PPI = 72
+
+
+def load(path, radius):
+    """Return outline, slots, slot ends and size, in inches from the centre."""
+    svg = S.SVG.parse(path, ppi=PPI)
+    w, h = svg.width / PPI, svg.height / PPI
+    shapes, ends = [], []
+    for e in svg.elements():
+        if not isinstance(e, S.Path):
+            continue
+        assert isinstance(e[-1], S.Close), "open path in " + path
+        pts, caps = [], []
+        for s in e:
+            if isinstance(s, S.Arc):
+                pts += [s.point(t) for t in np.linspace(0, 1, 40)]
+                if abs(s.rx / PPI - radius) < 0.002:
+                    caps.append((s.center.x / PPI - w / 2, s.center.y / PPI - h / 2, abs(s.sweep)))
+            elif isinstance(s, S.Line):
+                pts += [s.start, s.end]
+        shape = Polygon([(p.x / PPI - w / 2, p.y / PPI - h / 2) for p in pts])
+        assert shape.is_valid, "bad path in " + path
+        if shapes:      # the first path is the outline
+            found = []
+            for x, y, _ in caps:
+                turn = sum(q for a, b, q in caps if math.dist((a, b), (x, y)) < 0.01)
+                # a rounded end turns further than any bend (at most 90 degrees)
+                if turn > 1.7 and all(math.dist((x, y), f) > 0.01 for f in found):
+                    found.append((x, y))
+            ends.append(found)
+        shapes.append(shape)
+    return shapes[0], shapes[1:], ends, (w, h)
+
+
+def check(folder):
+    info = json.load(open(os.path.join(folder, "details.json")))
+    name = os.path.basename(os.path.normpath(folder))
+    cutter, slot = info["cutter"], info["cutter"] + info["clearance"]
+    two = info["mode"] == "two"
+    top_file = os.path.join(folder, name + ("_top.svg" if two else ".svg"))
+    back_file = os.path.join(folder, name + "_back.svg") if two else top_file
+    outline, top, top_ends, size = load(top_file, slot / 2)
+    _, back, back_ends, _ = load(back_file, slot / 2)
+
+    # wood point -> flip left/right -> turn clockwise (y is down) -> file point
+    turn = (60 if "hexagon" in name else 90) if info["mode"] == "rotate" else 0
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    inv = np.linalg.inv(np.array([[c, -s], [s, c]]) @ np.array([[-1, 0], [0, 1]]))
+    seen = [affinity.affine_transform(p, (inv[0, 0], inv[0, 1], inv[1, 0], inv[1, 1], 0, 0)) for p in back]
+    t, b = unary_union(top), unary_union(seen)
+
+    bad = []
+    web = min(p.distance(q) for face in (top, back) for i, p in enumerate(face) for q in face[i + 1:])
+    if web < cutter - 1e-4:
+        bad.append("wood between slots is only %.4f" % web)
+    r = cutter / 2
+    if any(p.difference(p.buffer(1e-3 - r, quad_segs=32).buffer(r, quad_segs=32)).area > 2e-4 for p in top + back):
+        bad.append("cutter does not fit a corner")
+    if "_circle_" in name:      # exact; the sampled outline is slightly too small
+        edge = size[0] / 2 - max(math.hypot(*q) for p in top + back for q in p.exterior.coords)
+    else:
+        edge = min(outline.exterior.distance(p) for p in top + back)
+    if edge < info["margin"] - 2e-3:
+        bad.append("border is only %.3f" % edge)
+    light = t.intersection(b).area / outline.area
+    if abs(light - info["measurements"]["open_share"]) > 2e-3:
+        bad.append("light does not match details.json")
+    if any(len(e) != 2 for e in top_ends + back_ends):
+        bad.append("could not find both ends of every slot")
+    discs = [(Point(p), b) for e in top_ends for p in e]
+    discs += [(Point(*(inv @ np.array(p))), t) for e in back_ends for p in e]
+    hidden = sum(p.buffer(slot / 2 - 0.002).difference(other).area > 1e-4 for p, other in discs)
+    if hidden:
+        bad.append("%d ends do not show through" % hidden)
+    print("%-4s %-28s web %.3f  border %.3f  light %.1f%%  %s"
+          % ("BAD" if bad else "OK", name, web, edge, 100 * light, "; ".join(bad)))
+    return not bad
+
+
+if __name__ == "__main__":
+    folders = [os.path.dirname(f) for a in sys.argv[1:] or ["gallery"]
+               for f in sorted(glob.glob(os.path.join(a, "*", "details.json")))]
+    failed = [f for f in folders if not check(f)]
+    print("%d checked, %d failed" % (len(folders), len(failed)))
+    sys.exit(1 if failed or not folders else 0)

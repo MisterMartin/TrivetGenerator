@@ -53,6 +53,14 @@ in `designs/`:
 If the way `trivet.py` generates designs changes, these commands may give
 different results. The SVGs in `gallery/` stay as they are.
 
+## Checking designs
+
+    python3 -m pip install svgelements
+    python3 tools/verify.py gallery designs
+
+This re-reads the exported files, simulates flipping the wood, and reports any
+design that breaks a rule.
+
 ## Rules every design meets
 
 - Slots are the cutter diameter plus `--clearance` (0.03 in) wide, for a roughing and a finish pass.

@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Rebuild gallery/trivet_gallery.pdf. Run from the project folder:
+
+    python3 tools/make_gallery_pdf.py [output.pdf]
+
+The design notes (NOTE) and commands (CMD) are written for the twelve designs in
+gallery/; update both if the gallery changes. Look at the pages after building.
+Needs: pillow, reportlab (below 3.7 on Python 3.8).
+"""
+import hashlib
+_md5 = hashlib.md5      # Python 3.8 has no usedforsecurity argument
+hashlib.md5 = lambda *a, usedforsecurity=True, **k: _md5(*a, **k)
+import sys,json,glob,os,io
+from PIL import Image
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.utils import ImageReader
+from reportlab.platypus import Paragraph
+from reportlab.lib.styles import ParagraphStyle
+G='gallery'; W,H=letter; M=43
+NOTE={
+'bars_square_83705-1':'Straight parallel slots. Flipping the wood reverses their slant, so the two faces cross in an even diamond lattice.',
+'basket_square_83705-1':'Nine blocks of three short slots, alternating direction like woven cane. Each block lights up as a three-by-three grid.',
+'boxes_hexagon_83705-1':'Nested triangles, turned against each other from face to face to form a six-pointed star. The centre stays dark, which makes this the least evenly lit of the set.',
+'chevron_circle_83705-1':'Nested arrowheads that point opposite ways on the two faces, giving a fine diamond lattice.',
+'cube_circle_83705-1':'Four wedges of straight slots around the centre. The dark cross between them divides the light into four diamonds.',
+'flow_circle_83705-1':'Irregular rolling curves crossed with themselves at a right angle, like rippling cloth.',
+'pinwheel_circle_83705-1':'Curved arms with shorter arms filling the gaps. The faces sweep opposite ways and the back is offset, so the petals look layered.',
+'pinwheel_circle_83706-1':'Curved arms sweeping opposite ways on the two faces, giving a symmetrical flower of light.',
+'ripple_square_83705-1':'Rings spreading from a point off to one side, mirrored on the back. Slots nearly line up through the middle, leaving a dimmer band there.',
+'spiral_circle_83709-1':'Five coils winding out from the centre, crossed by five winding the other way. Long, lens-shaped openings follow the curves.',
+'waves_hexagon_83705-1':'Rows of smooth waves, with the back turned 60 degrees. The openings vary in shape, for an organic look.',
+'zigzag_circle_83705-1':'Rows of lightning-bolt slots, with the back turned 90 degrees. Matching legs line up, giving bold slanted openings.'}
+st=lambda s,c='#333333',b=False,l=None:ParagraphStyle('x',fontName='Helvetica-Bold' if b else 'Helvetica',fontSize=s,leading=l or s*1.35,textColor=c)
+def para(c,t,s,x,y,w):
+    p=Paragraph(t,s); _,h=p.wrap(w,999); p.drawOn(c,x,y-h); return y-h
+def pic(c,im,x,y,w):
+    b=io.BytesIO(); im.convert('RGB').save(b,'JPEG',quality=92,subsampling=0); b.seek(0)
+    h=w*im.height/im.width; c.drawImage(ImageReader(b),x,y-h,w,h); return y-h
+def frac(m): return '%.3f in'%m
+ds=sorted(glob.glob(G+'/*/details.json')); assert len(ds)==12
+out=sys.argv[1] if len(sys.argv)>1 else G+'/trivet_gallery.pdf'; c=canvas.Canvas(out,pagesize=letter); c.setTitle('Trivet gallery'); n=len(ds)+2
+def foot(i):
+    c.setFont('Helvetica',8); c.setFillColor('#777777'); c.drawRightString(W-M,24,'%d of %d'%(i,n))
+CMD={os.path.basename(os.path.dirname(d)):None for d in ds}
+for k in CMD:
+    pat,_,seed=k.split('_'); seed=seed.split('-')[0]
+    CMD[k]='python3 trivet.py '+{'83706':'--seed 83706 --tries 30','83709':'--pattern spiral --blank circle --seed 83709 --tries 40'}.get(seed,'--pattern %s --seed %s --tries 30'%(pat,seed))
+def code(c,t,x,y,w,size=9):
+    lines=t.split('\n'); h=len(lines)*size*1.4+9
+    c.setFillColor('#f1f0ec'); c.roundRect(x,y-h,w,h,3,stroke=0,fill=1); c.setFillColor('#222222'); c.setFont('Courier',size)
+    for q,l in enumerate(lines):
+        assert c.stringWidth(l,'Courier',size)<w-14,l
+        c.drawString(x+7,y-5-size*.95-q*size*1.4,l)
+    return y-h
+FW=W-2*M
+y=para(c,'Trivet gallery',st(24,'#222222',True),M,H-40,FW)
+y=para(c,'Two-sided trivet designs made with trivet.py. Slots are cut halfway through from the top and halfway through from the back, and light shows where they cross.',st(10.5),M,y-6,FW)
+def head(t,y): return para(c,t,st(14,'#222222',True),M,y-16,FW)-5
+y=head('Running trivet.py',y)
+y=para(c,'You need Python 3.8 or later. In a terminal, go to the folder that holds trivet.py and install the libraries once:',st(10),M,y,FW)
+y=code(c,'python3 -m pip install -r requirements.txt',M,y-5,FW)
+y=para(c,'Then make a design. With no options, it picks everything at random:',st(10),M,y-9,FW)
+y=code(c,'python3 trivet.py',M,y-5,FW)
+y=para(c,'More examples:',st(10),M,y-9,FW)
+y=code(c,'python3 trivet.py --count 12                         # twelve designs and a gallery picture\npython3 trivet.py --pattern waves --blank square\npython3 trivet.py --cutter 1/8 --size 8\npython3 trivet.py --list                             # describe the patterns\npython3 trivet.py --help                             # every option',M,y-5,FW,8.6)
+y=head('Main options',y)
+for o,t in [('--pattern','bars, zigzag, waves, flow, pinwheel, spiral, ripple, boxes, chevron, cube, basket, or random (default)'),
+ ('--blank','square, circle, hexagon, or random (default)'),
+ ('--mode','How the back is cut. flip: same file; rotate: same file, wood also turned; two: separate back file. Default auto'),
+ ('--size','Diameter, side, or hexagon width across the flats. Default 7 in'),
+ ('--cutter','Cutter diameter. Default 0.25 in. At least this much wood is left between slots'),
+ ('--clearance','Slot width beyond the cutter, for the finish pass. Default 0.03 in'),
+ ('--thickness','Wood thickness; each side is cut half this deep. Default 0.5 in'),
+ ('--tries','Candidates compared per design. More is slower but better balanced. Default 40'),
+ ('--seed','Any whole number. The same seed and options give the same design again')]:
+    c.setFont('Courier',9); c.setFillColor('#222222'); c.drawString(M,y-10,o)
+    y=para(c,t,st(9.5),M+82,y,FW-82)-3
+y=para(c,'Lengths are in inches: 0.25, 1/4 and 6mm all work.',st(9.5),M,y-3,FW)
+y=head('What you get',y)
+y=para(c,'Each design is saved in its own folder inside <b>designs</b>, with the SVG cutting paths, a preview picture, cutting steps (how_to_cut.txt) and the settings used (details.json). '
+ 'Every design page here shows the command that recreates it.',st(10),M,y,FW)
+assert y>40,y
+c.bookmarkPage('run'); c.addOutlineEntry('Running trivet.py','run'); foot(1); c.showPage()
+c.bookmarkPage('all'); c.addOutlineEntry('The designs','all')
+y=para(c,'The designs',st(24,'#222222',True),M,H-40,W-2*M)
+y=para(c,'All are 7 in across (hexagons across the flats), 1/2 in thick, and use a 1/4 in cutter.',st(10.5),M,y-6,W-2*M)
+cw=90; gap=(W-2*M-4*cw)/3; top=y-14; rh=cw+26
+for i,d in enumerate(ds):
+    nm=os.path.basename(os.path.dirname(d)); a=Image.open(G+'/%s/%s_preview.png'%(nm,nm))
+    x=M+(i%4)*(cw+gap); yy=top-(i//4)*(rh+cw)
+    yb=pic(c,a.crop((24,98,664,738)),x,yy,cw); yb=pic(c,a.crop((688,98,1328,738)),x,yb-2,cw)
+    k,b,_=nm.split('_'); c.setFont('Helvetica',8.5); c.setFillColor('#333333'); c.drawString(x,yb-11,'%s, %s (page %d)'%(k.capitalize(),b,i+3))
+    c.linkAbsolute('',nm,(x,yb-14,x+cw,yy))
+assert yb-14>36,yb
+foot(2); c.showPage()
+for i,d in enumerate(ds):
+    j=json.load(open(d)); m=j['measurements']; nm=os.path.basename(os.path.dirname(d)); k,b,_=nm.split('_')
+    c.bookmarkPage(nm); c.addOutlineEntry('%s, %s'%(k.capitalize(),b),nm)
+    a=Image.open(G+'/%s/%s_preview.png'%(nm,nm)); w=500
+    yb=pic(c,a.crop((0,0,a.width,a.height-10)),(W-w)/2,H-22,w)
+    y=para(c,'%s, %s'%(k.capitalize(),{'square':'square blank','circle':'round blank','hexagon':'hexagonal blank'}[b]),st(14,'#222222',True),M,yb-6,W-2*M)
+    y=para(c,NOTE[nm],st(10),M,y-3,W-2*M)-8
+    t=60 if b=='hexagon' else 90
+    cut={'flip':'Cut the top with <b>%s.svg</b>. Flip the wood left to right without turning it, then cut the same file again.'%nm,
+      'rotate':'Cut the top with <b>%s.svg</b>. Flip the wood left to right, turn it %d degrees clockwise, then cut the same file again.'%(nm,t),
+      'two':'Cut the top with <b>%s_top.svg</b>. Flip the wood left to right without turning it, then cut <b>%s_back.svg</b>.'%(nm,nm)}[j['mode']]
+    half=(W-2*M-20)/2
+    y1=para(c,'<b>Cutting</b><br/>'+cut+' Cut %.4g in deep from each side.'%(j['thickness']/2),st(9),M,y,half)
+    y2=para(c,'<b>Measurements</b><br/>%d openings, %.0f%% of the face open<br/>Slot width %s, least wood between slots %s<br/>Balance score %.0f of 100'
+      %(m['windows'],100*m['open_share'],frac(j['cutter']+j['clearance']),frac(m['web']),j['score']),st(9),M+half+20,y,half)
+    y=para(c,'<b>Command</b>',st(9),M,min(y1,y2)-6,FW); y=code(c,CMD[nm],M,y-3,FW)
+    assert y>38,(nm,y)
+    foot(i+3); c.showPage()
+c.save(); print(os.path.getsize(out)//1024,'KB')

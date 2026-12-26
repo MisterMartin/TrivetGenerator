@@ -29,7 +29,7 @@ NOTE={
 'pinwheel_circle_83706-1':'Curved arms sweeping opposite ways on the two faces, giving a symmetrical flower of light.',
 'ripple_square_83705-1':'Rings spreading from a point off to one side, mirrored on the back. Slots nearly line up through the middle, leaving a dimmer band there.',
 'spiral_circle_83709-1':'Five coils winding out from the centre, crossed by five winding the other way. Long, lens-shaped openings follow the curves.',
-'waves_hexagon_83705-1':'Rows of smooth waves, with the back turned 60 degrees. The openings vary in shape, for an organic look.',
+'waves_hexagon_83705-1':'Rows of smooth waves, with the back pattern turned 60 degrees. The openings vary in shape, for an organic look.',
 'zigzag_circle_83705-1':'Rows of lightning-bolt slots, with the back turned 90 degrees. Matching legs line up, giving bold slanted openings.'}
 st=lambda s,c='#333333',b=False,l=None:ParagraphStyle('x',fontName='Helvetica-Bold' if b else 'Helvetica',fontSize=s,leading=l or s*1.35,textColor=c)
 def para(c,t,s,x,y,w):
@@ -69,7 +69,7 @@ y=code(c,'python3 trivet.py --count 12                         # twelve designs 
 y=head('Main options',y)
 for o,t in [('--pattern','bars, zigzag, waves, flow, pinwheel, spiral, ripple, boxes, chevron, cube, basket, or random (default)'),
  ('--blank','square, circle, hexagon, or random (default)'),
- ('--mode','How the back is cut. flip: same file; rotate: same file, wood also turned; two: separate back file. Default auto'),
+ ('--mode','How the back is cut. flip: same file; rotate: same file, wood also turned (hexagons get a turned back file); two: separate back file. Default auto'),
  ('--size','Diameter, side, or hexagon width across the flats. Default 7 in'),
  ('--cutter','Cutter diameter. Default 0.25 in'),
  ('--web','Least wood between slots. Default, and smallest allowed: the cutter diameter'),
@@ -85,7 +85,7 @@ for o,t in [('--pattern','bars, zigzag, waves, flow, pinwheel, spiral, ripple, b
     y=para(c,t,st(9.5),M+82,y,FW-82)-3
 y=para(c,'Lengths are in inches: 0.25, 1/4 and 6mm all work.',st(9.5),M,y-3,FW)
 y=head('What you get',y)
-y=para(c,'Each design is saved in its own folder inside <b>designs</b>, or the folder you name with --out, with the SVG cutting paths, a preview picture, cutting steps (how_to_cut.txt) and the settings used (details.json). '
+y=para(c,'Each design is saved in its own folder inside <b>designs</b>, or the folder you name with --out, with the SVG cutting paths, a preview picture, blank size and cutting steps (how_to_cut.txt) and the settings used (details.json). '
  'Every design page here shows the command that recreates it.',st(10),M,y,FW)
 assert y>40,y
 c.bookmarkPage('run'); c.addOutlineEntry('Running trivet.py','run'); foot(1); c.showPage()
@@ -108,10 +108,10 @@ for i,d in enumerate(ds):
     yb=pic(c,a.crop((0,0,a.width,a.height-10)),(W-w)/2,H-22,w)
     y=para(c,'%s, %s'%(k.capitalize(),{'square':'square blank','circle':'round blank','hexagon':'hexagonal blank'}[b]),st(14,'#222222',True),M,yb-6,W-2*M)
     y=para(c,NOTE[nm],st(10),M,y-3,W-2*M)-8
-    t=60 if b=='hexagon' else 90
+    two=os.path.exists(G+'/%s/%s_back.svg'%(nm,nm))
     cut={'flip':'Cut the top with <b>%s.svg</b>. Flip the wood left to right without turning it, then cut the same file again.'%nm,
-      'rotate':'Cut the top with <b>%s.svg</b>. Flip the wood left to right, turn it %d degrees clockwise, then cut the same file again.'%(nm,t),
-      'two':'Cut the top with <b>%s_top.svg</b>. Flip the wood left to right without turning it, then cut <b>%s_back.svg</b>.'%(nm,nm)}[j['mode']]
+      'rotate':'Cut the top with <b>%s.svg</b>. Flip the wood left to right, turn it 90 degrees clockwise, then cut the same file again.'%nm,
+      'two':'Cut the top with <b>%s_top.svg</b>. Flip the wood left to right without turning it, then cut <b>%s_back.svg</b>.'%(nm,nm)}['two' if two else j['mode']]
     half=(W-2*M-20)/2
     y1=para(c,'<b>Cutting</b><br/>'+cut+' Cut %.4g in deep from each side.'%(j['thickness']/2),st(9),M,y,half)
     y2=para(c,'<b>Measurements</b><br/>%d openings, %.0f%% of the face open<br/>Slot width %s, least wood between slots %s<br/>Balance score %.0f of 100'

@@ -58,14 +58,15 @@ def check(folder):
     info = json.load(open(os.path.join(folder, "details.json")))
     name = os.path.basename(os.path.normpath(folder))
     cutter, slot = info["cutter"], info["cutter"] + info["clearance"]
-    two = info["mode"] == "two"
+    two = os.path.exists(os.path.join(folder, name + "_back.svg"))
     top_file = os.path.join(folder, name + ("_top.svg" if two else ".svg"))
     back_file = os.path.join(folder, name + "_back.svg") if two else top_file
     outline, top, top_ends, size = load(top_file, slot / 2)
     _, back, back_ends, _ = load(back_file, slot / 2)
 
-    # wood point -> flip left/right -> turn clockwise (y is down) -> file point
-    turn = (60 if "hexagon" in name else 90) if info["mode"] == "rotate" else 0
+    # wood point -> flip left/right -> turn clockwise (y is down) -> file point.
+    # With a separate back file the wood is never turned.
+    turn = (60 if "hexagon" in name else 90) if info["mode"] == "rotate" and not two else 0
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     inv = np.linalg.inv(np.array([[c, -s], [s, c]]) @ np.array([[-1, 0], [0, 1]]))
     seen = [affinity.affine_transform(p, (inv[0, 0], inv[0, 1], inv[1, 0], inv[1, 1], 0, 0)) for p in back]

@@ -47,7 +47,8 @@ searches up to five times longer if none pass.
 
 - Units are inches, origin at the centre, y down. SVGs are 72 units per inch with real `in` sizes, like the samples.
 - Both faces are held as seen from the top. A separate back file is mirrored only on export.
-- The flip is left to right, like a page. For `rotate`, the wood is then turned clockwise by 90 degrees, or 60 for a hexagon so its outline still lines up. `back_from_same_file()`, `how_to_cut()` and `tools/verify.py` must agree on this.
+- The flip is left to right, like a page. For `rotate`, squares and circles are then turned 90 degrees clockwise. Turning a hexagon 60 degrees is impractical (the user starts from a rectangular blank), so it gets a separate back file with the turn built in and is only flipped; see `has_back_file()`. `mode` in `details.json` still says `rotate`. `back_from_same_file()`, `how_to_cut()` and `tools/verify.py` must agree on this.
+- `how_to_cut.txt` starts with the rectangular blank: the finished size rounded up to 1/8 in, so 7 in high by default for every shape. The user wants no spare wood at the edges. Alignment depends on a perfectly rectangular blank with the design centred on it, so both must stay prominent in the steps.
 - Hexagon size is across the flats, with points at left and right.
 - The Shaper Origin attribute `shaper:cutDepth` is in metres and is half the thickness, copied from the user's hexagon files.
 - Slot outlines are exported as lines and true arcs within 0.0008 in.

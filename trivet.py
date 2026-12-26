@@ -8,6 +8,8 @@ cut halfway through from the back. Light shows wherever the two sets cross.
     python trivet.py --seed random           a new design every time
     python trivet.py --pattern spiral        choose the pattern
     python trivet.py --count 12              twelve designs plus a gallery image
+    python trivet.py --details FILE          make an earlier design again
+    python trivet.py --adjust FILE --clearance 0.05    the same design, slightly changed
     python trivet.py --list                  describe the patterns
     python trivet.py --cutter 6mm --size 8   lengths are inches unless marked mm
 
@@ -16,6 +18,7 @@ in SVG). Both faces are held "as seen from the top"; a separate back file is
 mirrored on export because the wood has been turned over by then.
 """
 import argparse
+import copy
 import json
 import math
 import random
@@ -529,20 +532,28 @@ class Design:
         self.score = score(sp, metrics)
 
 
-def attempt(sp, name, mode, rng):
-    """One random try. Returns a Design, or None if it breaks a rule."""
+def draw(sp, name, mode, rng):
+    """Random choices only: raw centrelines for the top, for a separate back, and the parameters."""
     lines, params = PATTERNS[name]["fn"](sp, rng)
-    top = layout(sp, lines)
+    other = None
     if mode == "two":
         turn = params.get("turn") or rng.choice((30, 45, 60, 90, 90, 120, 180))
         flip = rng.random() < 0.5
         other = rotated(lines, turn)
         if flip:
             other = [affinity.scale(ln, -1, 1, origin=(0, 0)) for ln in other]
-        back = layout(sp, other)
         params = dict(params, back_turn=turn, back_mirrored=flip)
-    else:
-        back = back_from_same_file(sp, top, mode)
+    return lines, other, params
+
+
+def build(sp, name, mode, drawing):
+    """Turn a drawing into a Design. Returns None if it would be too weak to use.
+
+    Balance is not judged here; see problems().
+    """
+    lines, other, params = drawing
+    top = layout(sp, lines)
+    back = layout(sp, other) if mode == "two" else back_from_same_file(sp, top, mode)
     if not top or not back:
         return None
     top, back = end_on_crossings(sp, top, back, mode != "two")
@@ -551,9 +562,55 @@ def attempt(sp, name, mode, rng):
     hidden = hidden_ends(top, back)
     top, back = widen(sp, top), widen(sp, back)
     m = dict(measure(sp, top, back), hidden_ends=hidden)
-    if problems(sp, m) or not one_piece(sp, top, back, sp.cutter):
+    if hidden or m["web"] < sp.web - 1e-3:
         return None
-    return Design(sp, name, mode, top, back, params, m)
+    d = Design(sp, name, mode, top, back, params, m)
+    d.drawing = drawing
+    return d
+
+
+def attempt(sp, name, mode, rng):
+    """One random try. Returns a Design, or None if it breaks a rule."""
+    state = rng.getstate()
+    d = build(sp, name, mode, draw(sp, name, mode, rng))
+    if d is None or problems(sp, d.metrics) or not one_piece(sp, d.top, d.back, sp.cutter):
+        return None
+    d.state = state      # lets adjust() repeat the same random choices
+    return d
+
+
+def crowded(sp, old_sp, drawing):
+    """True if slots at their old positions are too close together for the new sizes."""
+    def cut_length(pitch):
+        trial = copy.copy(sp)
+        trial.pitch = pitch
+        return sum(k.length for ls in drawing[:2] if ls for k in layout(trial, ls))
+    if sp.pitch <= old_sp.pitch:
+        return False
+    return cut_length(sp.pitch) < 0.97 * cut_length(old_sp.pitch)
+
+
+def adjust(old, sp):
+    """Rebuild a design for a slightly different Spec, changing as little as possible.
+
+    Returns (design, moved, warnings). First choice is to leave every slot where
+    it is; if they would be too close, repeat the same random choices so the
+    pattern spaces itself for the new sizes. A design that is sound but less
+    balanced is allowed, with warnings, since the change was asked for.
+    """
+    rng = random.Random()
+    rng.setstate(old.state)
+    options = [] if crowded(sp, old.sp, old.drawing) else [(old.drawing, False)]
+    options.append((draw(sp, old.name, old.mode, rng), True))
+    found = []
+    for drawing, moved in options:
+        d = build(sp, old.name, old.mode, drawing)
+        if d and one_piece(sp, d.top, d.back, sp.cutter):
+            found.append((d, moved, problems(sp, d.metrics)))
+    if not found:
+        raise ValueError("this design can't be adjusted that far and stay strong enough. "
+                         "Nothing was saved. Try a smaller change.")
+    return min(found, key=lambda f: bool(f[2]))      # first one without warnings, else the first
 
 
 def create(sp, name, mode, rng, tries):
@@ -856,6 +913,141 @@ def seed_value(text):
         raise argparse.ArgumentTypeError("must be a whole number or 'random', not %r" % text)
 
 
+def usable_patterns(a):
+    """The patterns that suit the requested pattern, blank and mode."""
+    names = list(PATTERNS) if a.pattern == "random" else [a.pattern]
+    if a.pattern == "random" and a.blank != "random":
+        names = [n for n in names if a.blank in PATTERNS[n]["blanks"]]
+    if a.mode != "auto":
+        names = [n for n in names if a.mode in PATTERNS[n]["modes"]]
+    return names
+
+
+def generate(a, only=None):
+    """Yield (number, design or None) for each design, or just for number `only`."""
+    names, bag = usable_patterns(a), []
+    for i in range(a.count):
+        rng = random.Random("%d/%d/%s" % (a.seed, i, a.pattern))
+        if not bag:       # go through every pattern before repeating one
+            bag = names[:]
+            rng.shuffle(bag)
+        order = [bag.pop()] + rng.sample(names, len(names))
+        if only not in (None, i + 1):
+            continue
+        design = None
+        for name in order:
+            blank = a.blank if a.blank != "random" else rng.choice(PATTERNS[name]["blanks"])
+            sp = Spec(blank, a.size, a.cutter, a.clearance, a.web, a.margin, a.thickness)
+            design = create(sp, name, a.mode, rng, a.tries)
+            if design:
+                break
+        yield i + 1, design
+
+
+def same_numbers(a, b):
+    """Compare recorded and new values, forgiving only rounding error."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(same_numbers(a[k], b[k]) for k in a)
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-6)
+    return a == b
+
+
+# what a details file must hold, besides "requested", to repeat a design
+RECIPE = ("blank", "size", "cutter", "clearance", "web", "margin", "thickness", "tries", "seed", "number")
+
+
+ADJUSTABLE = ("cutter", "clearance", "margin")
+
+
+def read_details(path):
+    path = path / "details.json" if path.is_dir() else path
+    try:
+        info = json.loads(path.read_text())
+    except OSError as e:
+        raise ValueError("cannot read %s: %s" % (path, e.strerror))
+    except ValueError as e:
+        raise ValueError("%s is not a details file (%s)" % (path, e))
+    if not isinstance(info, dict):
+        raise ValueError("%s is not a details file" % path)
+    return info
+
+
+def matches(d, info):
+    return ((d.name, d.mode) == (info["pattern"], info["mode"]) and same_numbers(d.params, info["parameters"])
+            and same_numbers(d.metrics, info["measurements"]))
+
+
+def replay(info):
+    """Make the design in a details file again. Returns (settings, design).
+
+    Raises ValueError if the file is incomplete or the result differs from it.
+    """
+    changed = ("this version of trivet.py no longer makes that design, or the details file was edited. "
+               "Nothing was saved. The SVG files beside it are still good to cut.")
+    try:
+        if "adjusted_from" in info:
+            a, d, _, _ = apply_changes(info["adjusted_from"], info["changes"])
+            if matches(d, info):
+                return a, d
+            raise ValueError(changed)
+        wanted = {k: info[k] for k in RECIPE}
+        if info["pattern"] not in PATTERNS or wanted["number"] < 1 or wanted["tries"] < 1:
+            raise ValueError("the details file has settings this version does not know")
+        # files made before "requested" was recorded don't say what was left to
+        # chance, so try each possibility; matches() finds the right one
+        asked = info.get("requested")
+        asked = [(asked["pattern"], asked["mode"])] if asked else [
+            (p, m) for p in (info["pattern"], "random") for m in ("auto", info["mode"])]
+        for pattern_asked, mode_asked in asked:
+            a = argparse.Namespace(pattern=pattern_asked, mode=mode_asked, count=wanted["number"], **wanted)
+            for _, d in generate(a, only=wanted["number"]):
+                if d and matches(d, info):
+                    return a, d
+    except (KeyError, TypeError, AttributeError) as e:
+        raise ValueError("the details file is incomplete (%s: %s)" % (type(e).__name__, e))
+    raise ValueError(changed)
+
+
+def apply_changes(base, changes):
+    """Repeat the design in `base`, then adjust it. Returns (settings, design, moved, warnings)."""
+    a, old = replay(base)
+    for k in ADJUSTABLE:
+        if k in changes:
+            setattr(a, k, changes[k])
+    if a.web is not None:
+        a.web = max(a.web, a.cutter)
+    trouble = size_trouble(a)
+    if trouble:
+        raise ValueError(trouble)
+    sp = Spec(old.sp.blank, a.size, a.cutter, a.clearance, a.web, a.margin, a.thickness)
+    return (a,) + adjust(old, sp)
+
+
+def size_trouble(a):
+    if a.cutter <= 0 or a.thickness <= 0:
+        return "cutter and thickness must be positive"
+    if a.size - 2 * a.margin < 6 * (2 * a.cutter + a.clearance):
+        return "this cutter is too large for this size: there is room for fewer than 6 slots"
+
+
+def store(design, a, number, extra=None):
+    """Save a design in a new folder under a.out. Returns the folder's name."""
+    base = "%s_%s_%d-%d" % (design.name, design.sp.blank, a.seed, number)
+    if extra:
+        base += "_adjusted"
+    label, k = base, 2
+    while (a.out / label).exists():
+        label, k = "%s_v%d" % (base, k), k + 1
+    keep = ("blank", "size", "cutter", "clearance", "web", "margin", "thickness", "count", "tries", "seed")
+    save(design, a.out / label, label,
+         dict({k: getattr(a, k) for k in keep}, out=str(a.out), number=number,
+              requested={"pattern": a.pattern, "mode": a.mode}, **(extra or {})))
+    print("%-34s %-6s score %3.0f  %d openings  -> %s"
+          % (label, design.mode, design.score, design.metrics["windows"], a.out / label))
+    return label
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Create two-sided CNC trivet designs.",
                                  epilog="Lengths are inches: 0.25, 1/4 or 6mm all work.")
@@ -874,61 +1066,80 @@ def main(argv=None):
     ap.add_argument("--seed", type=seed_value,
                     help="a whole number, or 'random' for new designs every run (default %d)" % SEED)
     ap.add_argument("--out", type=Path, default=Path("designs"), help="output folder (default designs)")
+    ap.add_argument("--details", type=Path, metavar="FILE",
+                    help="make the design in an earlier details.json again; only --out can be used with it")
+    ap.add_argument("--adjust", type=Path, metavar="FILE",
+                    help="take the design in an earlier details.json and change only "
+                         "--clearance, --margin and/or --cutter")
     ap.add_argument("--list", action="store_true", help="describe the patterns and exit")
-    a = ap.parse_args(argv)
+    # parse without defaults first, to know which options were really given
+    defaults = {x.dest: x.default for x in ap._actions if x.dest != "help"}
+    for x in ap._actions:
+        x.default = argparse.SUPPRESS
+    given = vars(ap.parse_args(argv))
+    a = argparse.Namespace(**dict(defaults, **given))
     if a.list:
         for k, v in PATTERNS.items():
             print("%-9s %s  [%s]" % (k, v["doc"], ", ".join(v["modes"])))
+        return 0
+    if a.details or a.adjust:
+        if a.details and a.adjust:
+            ap.error("use either --details or --adjust, not both")
+        changes = {k: given[k] for k in ADJUSTABLE if k in given} if a.adjust else {}
+        extra = sorted(set(given) - {"details", "adjust", "out"} - set(changes))
+        if extra:
+            ap.error("%s can't be used with %s"
+                     % ("--adjust only changes --clearance, --margin and --cutter, so it" if a.adjust else
+                        "--details already sets the whole design, so it", ", ".join("--" + k for k in extra)))
+        if a.adjust and not changes:
+            ap.error("--adjust needs something to change: --clearance, --margin or --cutter")
+        try:
+            info = read_details(a.details or a.adjust)
+            if a.details:
+                settings, design = replay(info)
+                link = {k: info[k] for k in ("adjusted_from", "changes") if k in info}
+            else:
+                # adjusting twice starts again from the original design
+                base = info.get("adjusted_from", info)
+                changes = dict(info.get("changes", {}), **changes)
+                settings, design, moved, warnings = apply_changes(base, changes)
+                link = {"adjusted_from": base, "changes": changes}
+        except ValueError as e:
+            ap.error("%s: %s" % (a.details or a.adjust, e))
+        settings.out = a.out
+        store(design, settings, settings.number, link)
+        if a.details:
+            print("This is the same design as in %s" % a.details)
+        else:
+            print("Same pattern, but the slots moved to suit the new sizes." if moved else
+                  "Slots are in the same places as before.")
+            for w in warnings:
+                print("Note: %s. Check the preview." % w)
         return 0
     if a.cutter <= 0 or a.thickness <= 0 or a.count < 1 or a.tries < 1:
         ap.error("cutter, thickness, count and tries must be positive")
     if a.web is not None and a.web < a.cutter:
         ap.error("--web must be at least the cutter diameter (%.4g in)" % a.cutter)
-    if a.size - 2 * a.margin < 6 * (2 * a.cutter + a.clearance):
-        ap.error("this cutter is too large for this size: there is room for fewer than 6 slots")
-    names = list(PATTERNS) if a.pattern == "random" else [a.pattern]
-    if a.pattern == "random" and a.blank != "random":
-        names = [n for n in names if a.blank in PATTERNS[n]["blanks"]]
-    if a.mode != "auto":
-        names = [n for n in names if a.mode in PATTERNS[n]["modes"]]
-        if not names:
-            ap.error("%s works with: %s" % (a.pattern, ", ".join(PATTERNS[a.pattern]["modes"])))
+    if size_trouble(a):
+        ap.error(size_trouble(a))
+    if not usable_patterns(a):
+        ap.error("%s works with: %s" % (a.pattern, ", ".join(PATTERNS[a.pattern]["modes"])))
 
-    seed = SEED if a.seed is None else a.seed
     if a.seed is None:
+        a.seed = SEED
         print("Using the default seed %d, so this command always gives the same result. "
               "For something new, add --seed random" % SEED)
-    made, bag = [], []
-    for i in range(a.count):
-        rng = random.Random("%d/%d/%s" % (seed, i, a.pattern))
-        if not bag:       # go through every pattern before repeating one
-            bag = names[:]
-            rng.shuffle(bag)
-        order = [bag.pop()] + rng.sample(names, len(names))
-        design = None
-        for name in order:
-            blank = a.blank if a.blank != "random" else rng.choice(PATTERNS[name]["blanks"])
-            sp = Spec(blank, a.size, a.cutter, a.clearance, a.web, a.margin, a.thickness)
-            design = create(sp, name, a.mode, rng, a.tries)
-            if design:
-                break
-        if not design:
+    made = []
+    for number, design in generate(a):
+        if design:
+            made.append((store(design, a, number), design))
+        else:
             print("No design passed the rules for these settings; try more --tries or a smaller cutter.",
                   file=sys.stderr)
-            continue
-        base = "%s_%s_%d-%d" % (design.name, design.sp.blank, seed, i + 1)
-        label, k = base, 2
-        while (a.out / label).exists():
-            label, k = "%s_v%d" % (base, k), k + 1
-        settings = {k: str(v) if isinstance(v, Path) else v for k, v in vars(a).items() if k != "list"}
-        save(design, a.out / label, label, dict(settings, seed=seed, number=i + 1))
-        made.append((label, design))
-        print("%-34s %-6s score %3.0f  %d openings  -> %s"
-              % (label, design.mode, design.score, design.metrics["windows"], a.out / label))
     if len(made) > 1:
-        sheet, k = a.out / ("gallery_%d.png" % seed), 2
+        sheet, k = a.out / ("gallery_%d.png" % a.seed), 2
         while sheet.exists():
-            sheet, k = a.out / ("gallery_%d_v%d.png" % (seed, k)), k + 1
+            sheet, k = a.out / ("gallery_%d_v%d.png" % (a.seed, k)), k + 1
         gallery(made, sheet)
         print("Gallery: %s" % sheet)
     return 0 if len(made) == a.count else 1

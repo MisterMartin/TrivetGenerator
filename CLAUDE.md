@@ -30,14 +30,16 @@ the tools' extra libraries in a virtual environment outside Google Drive.
 
 ## How it works
 
-`attempt()` makes one candidate: pattern function -> `layout()` ->
-`end_on_crossings()` -> `widen()` -> `measure()` -> `problems()` and
+`attempt()` makes one candidate: `draw()` (every random choice) -> `build()`
+(`layout()`, `end_on_crossings()`, `widen()`, `measure()`) -> `problems()` and
 `one_piece()`. `create()` keeps the best `score()` of `--tries` candidates, and
 searches up to five times longer if none pass.
 
 - **Patterns** return centrelines that overrun the blank, most important first. `@pattern(modes, blanks)` registers one, with the ways it can be cut and the blanks it suits. The docstring is its `--list` description.
 - **`layout()`** trims centrelines to the border and to each other. This is what guarantees rule 5.
 - **`end_on_crossings()`** guarantees rule 8. Slots on both faces have equal width, so an end shows fully exactly when it sits on an opposite centreline. Trimming one path can remove a crossing another needs, so it repeats until stable. With one file for both faces, both copies of a path must be trimmed alike.
+- **`replay()`** (`--details`) repeats a design by replaying the options in its `details.json`, then compares parameters and measurements. `requested` in that file records the pattern and mode as asked for (`random`, `auto`), because they feed the random numbers; the top-level `pattern` and `mode` are what was picked. By the user's choice no other option except `--out` is allowed with it.
+- **`adjust()`** (`--adjust`) replays a design, then changes only clearance, margin or cutter. It keeps the drawn centrelines if they still fit (`crowded()`), otherwise repeats the same random choices (`Design.state`) so the spacing adapts. Strength rules stay hard; balance limits become notes. The file saves the whole original in `adjusted_from` and the edits in `changes`, and a second adjustment starts again from the original.
 - **`one_piece()`** checks that all the wood stays joined through the two layers.
 - **`problems()`** holds the hard limits, **`score()`** the preference for even light.
 

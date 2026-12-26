@@ -38,7 +38,27 @@ Each design gets its own folder in `designs/`, or in the `--out` folder:
 
 The same command always gives the same design, because `--seed` defaults to
 83705. Use another number for a different design, or `--seed random` for a new
-one every run. To repeat a random one, use the `seed` in its `details.json`.
+one every run.
+
+Changing any other option, even `--clearance` or `--margin`, can give quite a
+different design from the same seed. To get an earlier design back exactly, use
+its details file:
+
+    python3 trivet.py --details designs/NAME/details.json
+
+The file sets everything, so only `--out` can be used with it. The new design is
+checked against the file, and nothing is saved if it doesn't match.
+
+To keep a design but change it slightly, use `--adjust` with one or more of
+`--clearance`, `--margin` and `--cutter`:
+
+    python3 trivet.py --adjust designs/NAME/details.json --clearance 0.05
+
+The slots stay where they were if there is room. If that would leave too little
+wood between them, the pattern is kept but its spacing changes. The program says
+which it did, and notes anything that makes the result less balanced. The new
+folder's name ends in `_adjusted`, and its details file works with `--details`
+and `--adjust` too.
 
 ## Gallery
 

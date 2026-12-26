@@ -78,6 +78,8 @@ for o,t in [('--pattern','bars, zigzag, waves, flow, pinwheel, spiral, ripple, b
  ('--thickness','Wood thickness; each side is cut half this deep. Default 0.5 in'),
  ('--tries','Candidates compared per design. More is slower but better balanced. Default 40'),
  ('--seed','A whole number, or random for a new design every run. Default 83705'),
+ ('--details','An earlier details.json file, to make that design again exactly. Only --out can be used with it'),
+ ('--adjust','An earlier details.json file, to change only its --clearance, --margin or --cutter'),
  ('--out','Folder to save designs in; created if needed. Default designs')]:
     c.setFont('Courier',9); c.setFillColor('#222222'); c.drawString(M,y-10,o)
     y=para(c,t,st(9.5),M+82,y,FW-82)-3

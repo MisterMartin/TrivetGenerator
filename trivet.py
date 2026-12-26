@@ -19,9 +19,12 @@ mirrored on export because the wood has been turned over by then.
 """
 import argparse
 import copy
+import hashlib
+import html
 import json
 import math
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -945,6 +948,87 @@ def how_to_cut(d, name, files, commands, note=""):
     return "\n".join(lines) + "\n"
 
 
+def write_pdf(path, text, picture):
+    """Print how_to_cut.md on one letter page. Returns False if reportlab is not installed.
+
+    Understands only the Markdown that how_to_cut() writes.
+    """
+    if sys.version_info < (3, 9) and hashlib.md5.__name__ != "<lambda>":
+        md5 = hashlib.md5             # reportlab passes an argument that Python 3.8 lacks
+        hashlib.md5 = lambda *a, usedforsecurity=True, **k: md5(*a, **k)
+    try:
+        from reportlab.lib.pagesizes import letter
+        from reportlab.lib.styles import ParagraphStyle
+        from reportlab.pdfgen import canvas
+        from reportlab.platypus import Paragraph
+    except ImportError:
+        return False
+    page_w, page_h = letter
+    margin, pic = 0.9 * 72, 2.2 * 72
+    full = page_w - 2 * margin
+
+    def lay_out(size):
+        """Place everything using this text size. Returns the drawing steps and the lowest point."""
+        todo, y, code, beside = [], page_h - margin, None, 0   # beside: bottom of the picture
+
+        def put(words, font, points, before, indent=0, bullet=None):
+            nonlocal y
+            y -= before
+            room = full - indent - (pic + 12 if y > beside > 0 else 0)
+            p = Paragraph(words, ParagraphStyle("x", fontName=font, fontSize=points, leading=points * 1.35))
+            height = p.wrap(room, page_h)[1]
+            y -= height
+            todo.append(lambda c, y=y: p.drawOn(c, margin + indent, y))
+            if bullet:
+                todo.append(lambda c, top=y + height: (c.setFont("Helvetica", points), c.drawRightString(
+                    margin + indent - 5, top - points, bullet)))
+
+        for line in text.split("\n"):
+            if line == "```":
+                if code is None:
+                    code = []
+                    continue
+                points = min([size - 1] + [(full - 20) / (0.6 * len(x)) for x in code])
+                height = len(code) * points * 1.4 + 12
+                y -= 6 + height
+                todo.append(lambda c, y=y, h=height: (c.setFillGray(0.95), c.rect(
+                    margin, y, full, h, stroke=0, fill=1), c.setFillGray(0)))
+                for i, x in enumerate(code):
+                    todo.append(lambda c, x=x, at=y + height - 6 - points * (1 + 1.4 * i), points=points: (
+                        c.setFont("Courier", points), c.drawString(margin + 10, at, x)))
+                code = None
+            elif code is not None:
+                code.append(line)
+            elif line.startswith("<img"):
+                beside = y - 10 - pic
+                todo.append(lambda c, at=beside: c.drawImage(
+                    str(picture), margin + full - pic, at, pic, pic, mask="auto"))
+            elif line:
+                words = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html.escape(line, quote=False))
+                words = re.sub(r"`(.+?)`", r'<font face="Courier">\1</font>', words)
+                mark, _, rest = words.partition(" ")
+                if mark == "#":
+                    put(rest, "Helvetica-Bold", size + 7, 0)
+                elif mark == "##":
+                    put(rest, "Helvetica-Bold", size + 2, size * 1.3)
+                elif mark == "-" or re.match(r"\d+\.$", mark):
+                    put(rest, "Helvetica", size, 4, 18, "\u2022" if mark == "-" else mark)
+                else:
+                    put(words, "Helvetica", size, 6)
+        return todo, y
+
+    for size in (11, 10, 9, 8, 7):      # the largest that fits
+        todo, bottom = lay_out(size)
+        if bottom >= margin:
+            break
+    c = canvas.Canvas(str(path), pagesize=letter, invariant=1, pageCompression=1)
+    c.setTitle(text.split("\n")[0].lstrip("# "))
+    for step in todo:
+        step(c)
+    c.save()
+    return True
+
+
 def save(d, folder, name, info, commands, note):
     folder.mkdir(parents=True)
     if has_back_file(d):
@@ -957,7 +1041,10 @@ def save(d, folder, name, info, commands, note):
              "one file, flip" if d.mode == "flip" else "one file, flip and turn %d°" % d.sp.turn)
     preview(d, folder / (name + "_preview.png"), "%s  (%s)" % (name, label))
     tilt_view(d.sp, d.top, d.back, 640, clear=True).save(folder / (name + "_3d.png"))
-    (folder / "how_to_cut.md").write_text(how_to_cut(d, name, files, commands, note))
+    steps = how_to_cut(d, name, files, commands, note)
+    (folder / "how_to_cut.md").write_text(steps)
+    if not write_pdf(folder / "how_to_cut.pdf", steps, folder / (name + "_3d.png")):
+        print("No how_to_cut.pdf: that needs reportlab (python3 -m pip install -r requirements.txt)")
     (folder / "details.json").write_text(json.dumps(
         dict(info, pattern=d.name, mode=d.mode, parameters=d.params, measurements=d.metrics, score=d.score),
         indent=2) + "\n")

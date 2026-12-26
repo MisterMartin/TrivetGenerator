@@ -705,16 +705,18 @@ def path_data(poly, w, h):
 def write_svg(path, sp, polys, title):
     x0, y0, x1, y1 = sp.outline.bounds
     w, h = x1 - x0, y1 - y0
-    depth = "%.6g" % (sp.thickness / 2 * 0.0254)     # metres, as in the sample files
+    # Shaper Origin settings, written the way Shaper Studio exports them
+    cut = ('shaper:cutType="%%s" shaper:cutDepth="%.4fmm" shaper:cutOffset="0in" shaper:toolDia="%.6gin"'
+           % (sp.thickness / 2 * 25.4, sp.cutter))
     rows = ['<?xml version="1.0" encoding="UTF-8"?>',
             '<svg xmlns="http://www.w3.org/2000/svg" '
             'xmlns:shaper="http://www.shapertools.com/namespaces/shaper" version="1.1" '
             'width="%.4fin" height="%.4fin" viewBox="0 0 %.4f %.4f">' % (w, h, w * UNITS, h * UNITS),
             "<title>%s</title>" % title,
-            '<g id="outline"><path shaper:cutDepth="%s" shaper:pathType="exterior" fill="#000000" d="%s"/></g>'
-            % (depth, path_data(sp.outline, w, h)),
+            '<g id="outline"><path %s fill="#000000" d="%s"/></g>'
+            % (cut % "outside", path_data(sp.outline, w, h)),
             '<g id="slots" fill="#FFFFFF" stroke="#000000" stroke-width="0.5">']
-    rows += ['<path shaper:cutDepth="%s" shaper:pathType="interior" d="%s"/>' % (depth, path_data(p, w, h))
+    rows += ['<path %s d="%s"/>' % (cut % "inside", path_data(p, w, h))
              for p in polys]
     Path(path).write_text("\n".join(rows + ["</g>", "</svg>", ""]))
 

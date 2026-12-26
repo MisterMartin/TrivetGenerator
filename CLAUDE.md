@@ -50,7 +50,7 @@ searches up to five times longer if none pass.
 - The flip is left to right, like a page. For `rotate`, squares and circles are then turned 90 degrees clockwise. Turning a hexagon 60 degrees is impractical (the user starts from a rectangular blank), so it gets a separate back file with the turn built in and is only flipped; see `has_back_file()`. `mode` in `details.json` still says `rotate`. `back_from_same_file()`, `how_to_cut()` and `tools/verify.py` must agree on this.
 - `how_to_cut.txt` starts with the rectangular blank: the finished size rounded up to 1/8 in, so 7 in high by default for every shape. The user wants no spare wood at the edges. Alignment depends on a perfectly rectangular blank with the design centred on it, so both must stay prominent in the steps.
 - Hexagon size is across the flats, with points at left and right.
-- The Shaper Origin attribute `shaper:cutDepth` is in metres and is half the thickness, copied from the user's hexagon files.
+- The Shaper Origin attributes (`shaper:cutType`, `cutDepth` in mm, `cutOffset`, `toolDia`) copy what Shaper Studio exports. `cutDepth` is half the thickness; `toolDia` is the design's cutter. The user's hexagon samples use an older form (`pathType`, depth in metres). Studio defaulted to a 1/8 in cutter when `toolDia` was missing.
 - Slot outlines are exported as lines and true arcs within 0.0008 in.
 - Same seed and options give the same design. `--seed` defaults to 83705 (`SEED`) by the user's choice; `--seed random` picks one. Changing a pattern, the limits, the score or the order of random calls breaks the commands listed in `README.md` and the PDF. The SVGs in `gallery/` are the lasting copies. If results change, rerun the commands and update both documents.
 

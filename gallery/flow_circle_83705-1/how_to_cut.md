@@ -6,6 +6,8 @@
 python3 trivet.py --pattern flow --seed 83705 --tries 30
 ```
 
+<img src="flow_circle_83705-1_3d.png" alt="flow_circle_83705-1" width="220" align="right">
+
 ## Files
 
 - Top and back: `flow_circle_83705-1.svg`
@@ -17,9 +19,7 @@ python3 trivet.py --pattern flow --seed 83705 --tries 30
 - **Cutter:** 0.25 in. Slots are 0.28 in wide, leaving 0.015 in per side for the finish pass.
 - **Cut depth:** half the thickness, 0.25 in, from each side
 
-## Important: lining up the two sides
-
-The two sides only line up if:
+## Important: the two sides only line up if
 
 - the blank is **perfectly rectangular**, with all four sides equal, and
 - the design is **centred exactly on the blank**, for both sides.

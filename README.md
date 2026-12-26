@@ -33,6 +33,7 @@ Each design gets its own folder in `designs/`, or in the `--out` folder:
 | `NAME.svg` | Cutting paths, when one file does both sides |
 | `NAME_top.svg`, `NAME_back.svg` | Cutting paths, when the sides differ. The back is already mirrored |
 | `NAME_preview.png` | Finished piece, light pattern, top face and back face |
+| `NAME_3d.png` | Finished piece only, shown in `how_to_cut.md` |
 | `how_to_cut.md` | The command that makes the design again, size of the rectangular blank to start with, which file to cut, and how to flip and turn the wood |
 | `details.json` | Settings and measurements |
 

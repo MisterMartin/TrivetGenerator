@@ -792,8 +792,8 @@ def light_view(sp, top, back, size):
     return finish(img)
 
 
-def tilt_view(sp, top, back, size):
-    """Three-quarter view built by stacking thin slices."""
+def tilt_view(sp, top, back, size, clear=False):
+    """Three-quarter view built by stacking thin slices; `clear` leaves out the background."""
     px = size * SS
     scale = px * 0.88 / (1.05 * max(sp.size, sp.outline.bounds[2] - sp.outline.bounds[0]))
     if sp.blank == "square":
@@ -806,7 +806,9 @@ def tilt_view(sp, top, back, size):
     rise = max(8, int(sp.thickness * scale * math.sqrt(1 - squash ** 2)))
     sh = Image.fromarray((body * 255).astype("uint8")).resize((px // 16, px // 16), Image.BILINEAR)
     sh = np.array(sh.resize((px, px), Image.BICUBIC)) / 255.0
-    img *= (1 - 0.16 * np.roll(np.roll(sh, rise // 2 + 6 * SS, 0), 5 * SS, 1))[..., None]
+    shadow = 0.16 * np.roll(np.roll(sh, rise // 2 + 6 * SS, 0), 5 * SS, 1)
+    img *= (1 - shadow)[..., None]
+    solid = np.zeros((px, px), bool)
     lower, upper = body & ~b, body & ~t
     for z in range(rise + 1):
         layer = lower if z < rise / 2 else upper
@@ -814,6 +816,10 @@ def tilt_view(sp, top, back, size):
         lit = 0.62 if z == math.ceil(rise / 2) - 1 else 1.0 if z == rise else 0.40 + 0.16 * z / rise
         m = np.roll(layer, rise // 2 - z, 0)
         img[m] = np.roll(grain, rise // 2 - z, 0)[m] * lit
+        solid |= m
+    if clear:       # the shadow becomes see-through black
+        img[~solid] = 0
+        img = np.dstack([img, 255 * np.where(solid, 1, shadow)])
     return finish(img)
 
 
@@ -870,6 +876,16 @@ def rough_blank(sp):
     return [math.ceil(side * 8 - 1e-6) / 8 for side in (x1 - x0, y1 - y0)]
 
 
+def wrapped(command, width=76):
+    """Split a long command over several lines, so that it isn't cut off on paper."""
+    lines = [""]
+    for part in command.replace(" --", "\n--").split("\n"):
+        if lines[-1] and len(lines[-1]) + len(part) > width:
+            lines.append("   ")
+        lines[-1] += (" " if lines[-1] else "") + part
+    return " \\\n".join(lines)
+
+
 def how_to_cut(d, name, files, commands, note=""):
     """The cutting steps, as Markdown."""
     sp = d.sp
@@ -877,13 +893,15 @@ def how_to_cut(d, name, files, commands, note=""):
     wide, high = rough_blank(sp)
     two, turned = has_back_file(d), d.mode == "rotate" and not has_back_file(d)
     lines = ["# How to cut %s" % name, "",
-             "## Make this design again", "", "```"] + commands + ["```", ""]
+             "## Make this design again", "", "```"] + [wrapped(c) for c in commands] + ["```", ""]
     if note:
         lines += [note, ""]
-    lines += ["## Files", ""]
+    # beside the lists, not above them, so that it all prints on one page
+    lines += ['<img src="%s_3d.png" alt="%s" width="220" align="right">' % (name, name), "",
+              "## Files", ""]
     if two:
         lines += ["- Top: `%s`" % files[0],
-                  "- Back: `%s` (already mirrored for the flip)" % files[1]]
+                  "- Back: `%s` (already mirrored)" % files[1]]
     else:
         lines += ["- Top and back: `%s`" % files[0]]
     lines += ["", "## Sizes", "",
@@ -892,17 +910,14 @@ def how_to_cut(d, name, files, commands, note=""):
               "- **Cutter:** %.4g in. Slots are %.4g in wide, leaving %.4g in per side for the finish pass."
               % (sp.cutter, sp.slot, sp.clearance / 2),
               "- **Cut depth:** half the thickness, %.4g in, from each side" % (sp.thickness / 2),
-              "", "## Important: lining up the two sides", "",
-              "The two sides only line up if:", "",
+              "", "## Important: the two sides only line up if", "",
               "- the blank is **perfectly rectangular**%s, and" % (", with all four sides equal" if turned else ""),
               "- the design is **centred exactly on the blank**, for both sides.",
               "", "## Steps", ""]
     steps = ["Top: cut the slots in `%s`." % files[0],
-             "Flip the wood left-to-right, like turning a page."]
+             "Flip the wood left-to-right, like turning a page.%s" % ("" if turned else " Do not rotate it.")]
     if turned:
         steps += ["Turn the wood %d degrees clockwise as you look at it." % sp.turn]
-    else:
-        steps += ["Do not turn the wood."]
     steps += ["Back: cut the slots in `%s`%s." % (files[-1], "" if two else " again"),
               "Cut the outline path last, and only once."]
     lines += ["%d. %s" % (i, step) for i, step in enumerate(steps, 1)]
@@ -920,6 +935,7 @@ def save(d, folder, name, info, commands, note):
     label = ("two files" if has_back_file(d) else
              "one file, flip" if d.mode == "flip" else "one file, flip and turn %d°" % d.sp.turn)
     preview(d, folder / (name + "_preview.png"), "%s  (%s)" % (name, label))
+    tilt_view(d.sp, d.top, d.back, 640, clear=True).save(folder / (name + "_3d.png"))
     (folder / "how_to_cut.md").write_text(how_to_cut(d, name, files, commands, note))
     (folder / "details.json").write_text(json.dumps(
         dict(info, pattern=d.name, mode=d.mode, parameters=d.params, measurements=d.metrics, score=d.score),

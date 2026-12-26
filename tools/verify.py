@@ -5,7 +5,8 @@
 
 Reads only the SVG and details.json files, simulates flipping (and turning) the
 wood, and checks: closed paths, wood between slots, cutter fit, border, light
-area, and that both ends of every slot show completely through.
+area, that both ends of every slot show completely through, and the Shaper
+Origin settings.
 Needs: numpy, shapely, svgelements.
 """
 import glob
@@ -13,6 +14,7 @@ import json
 import math
 import os
 import sys
+from xml.etree import ElementTree
 
 import numpy as np
 import svgelements as S
@@ -21,6 +23,32 @@ from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 
 PPI = 72
+SHAPER = "{http://www.shapertools.com/namespaces/shaper}"
+
+
+def settings_trouble(path, info):
+    """Check the Shaper Origin settings: outline, then pockets, then the guide box."""
+    root = ElementTree.parse(path).getroot()
+    paths = list(root.iter("{http://www.w3.org/2000/svg}path"))
+    kinds = [p.get(SHAPER + "cutType") for p in paths]
+    if kinds != ["outside"] + ["pocket"] * (len(paths) - 2) + ["guide"]:
+        return "old or wrong cut types"
+    for p in paths[:-1]:
+        deep = info["thickness"] / (1 if p is paths[0] else 2) + 0.01     # the outline goes right through
+        depth, tool = p.get(SHAPER + "cutDepth"), p.get(SHAPER + "toolDia")
+        if not depth.endswith("mm") or abs(float(depth[:-2]) / 25.4 - deep) > 1e-4:
+            return "cut depth is " + depth
+        if not tool.endswith("in") or abs(float(tool[:-2]) - info["cutter"]) > 1e-5:
+            return "cutter is " + tool
+    x0, y0, x1, y1 = S.Path(paths[-1].get("d")).bbox()
+    box = [float(v) for v in root.get("viewBox").split()]
+    if max(abs(a - b) for a, b in zip((x0, y0, x1, y1), box)) > 1e-3:
+        return "guide box is not the edge of the drawing"
+    x0, y0, x1, y1 = S.Path(paths[0].get("d")).bbox()
+    if abs(x0 + x1 - box[2]) > 2e-3 or abs(y0 + y1 - box[3]) > 2e-3:
+        return "design is not centred in the guide box"
+    if not (-1e-3 < box[2] - (x1 - x0) < PPI / 8 and -1e-3 < box[3] - (y1 - y0) < PPI / 8):
+        return "guide box is not the size of the blank"
 
 
 def load(path, radius):
@@ -29,7 +57,7 @@ def load(path, radius):
     w, h = svg.width / PPI, svg.height / PPI
     shapes, ends = [], []
     for e in svg.elements():
-        if not isinstance(e, S.Path):
+        if not isinstance(e, S.Path) or e.values.get(SHAPER + "cutType", e.values.get("cutType")) == "guide":
             continue
         assert isinstance(e[-1], S.Close), "open path in " + path
         pts, caps = [], []
@@ -72,7 +100,7 @@ def check(folder):
     seen = [affinity.affine_transform(p, (inv[0, 0], inv[0, 1], inv[1, 0], inv[1, 1], 0, 0)) for p in back]
     t, b = unary_union(top), unary_union(seen)
 
-    bad = []
+    bad = [w for w in (settings_trouble(f, info) for f in sorted({top_file, back_file})) if w]
     web = min(p.distance(q) for face in (top, back) for i, p in enumerate(face) for q in face[i + 1:])
     if web < cutter - 1e-4:
         bad.append("wood between slots is only %.4f" % web)
@@ -80,7 +108,7 @@ def check(folder):
     if any(p.difference(p.buffer(1e-3 - r, quad_segs=32).buffer(r, quad_segs=32)).area > 2e-4 for p in top + back):
         bad.append("cutter does not fit a corner")
     if "_circle_" in name:      # exact; the sampled outline is slightly too small
-        edge = size[0] / 2 - max(math.hypot(*q) for p in top + back for q in p.exterior.coords)
+        edge = info["size"] / 2 - max(math.hypot(*q) for p in top + back for q in p.exterior.coords)
     else:
         edge = min(outline.exterior.distance(p) for p in top + back)
     if edge < info["margin"] - 2e-3:

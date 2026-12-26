@@ -702,23 +702,42 @@ def path_data(poly, w, h):
     return " ".join(bits) + " Z"
 
 
+EXTRA_DEPTH = 0.01   # every cut goes this much deeper than needed, in case the wood is thick
+
+
+def cut_depth(sp):
+    """Depth of the slots, from each side."""
+    return sp.thickness / 2 + EXTRA_DEPTH
+
+
+def outline_depth(sp):
+    """The outline is cut once, right through."""
+    return sp.thickness + EXTRA_DEPTH
+
+
 def write_svg(path, sp, polys, title):
-    x0, y0, x1, y1 = sp.outline.bounds
-    w, h = x1 - x0, y1 - y0
-    # Shaper Origin settings, written the way Shaper Studio exports them
-    cut = ('shaper:cutType="%%s" shaper:cutDepth="%.4fmm" shaper:cutOffset="0in" shaper:toolDia="%.6gin"'
-           % (sp.thickness / 2 * 25.4, sp.cutter))
+    """The outline, the slots as pockets, and the blank as a guide around them."""
+    w, h = rough_blank(sp)
+    # Shaper Origin settings, written the way Shaper Studio exports them. The
+    # colours mean the same: black outside, grey pocket, blue guide.
+    def cut(kind, depth):
+        return ('shaper:cutType="%s" shaper:cutDepth="%.4fmm" shaper:cutOffset="0in" shaper:toolDia="%.6gin"'
+                % (kind, depth * 25.4, sp.cutter))
     rows = ['<?xml version="1.0" encoding="UTF-8"?>',
             '<svg xmlns="http://www.w3.org/2000/svg" '
             'xmlns:shaper="http://www.shapertools.com/namespaces/shaper" version="1.1" '
             'width="%.4fin" height="%.4fin" viewBox="0 0 %.4f %.4f">' % (w, h, w * UNITS, h * UNITS),
             "<title>%s</title>" % title,
             '<g id="outline"><path %s fill="#000000" d="%s"/></g>'
-            % (cut % "outside", path_data(sp.outline, w, h)),
-            '<g id="slots" fill="#FFFFFF" stroke="#000000" stroke-width="0.5">']
-    rows += ['<path %s d="%s"/>' % (cut % "inside", path_data(p, w, h))
+            % (cut("outside", outline_depth(sp)), path_data(sp.outline, w, h)),
+            '<g id="slots" fill="#7F7F7F">']
+    rows += ['<path %s d="%s"/>' % (cut("pocket", cut_depth(sp)), path_data(p, w, h))
              for p in polys]
-    Path(path).write_text("\n".join(rows + ["</g>", "</svg>", ""]))
+    rows += ["</g>",
+             '<g id="blank"><path shaper:cutType="guide" fill="none" stroke="#0068FF" stroke-width="0.5" '
+             'd="M0,0 L%.4f,0 L%.4f,%.4f L0,%.4f Z"/></g>' % (w * UNITS, w * UNITS, h * UNITS, h * UNITS),
+             "</svg>", ""]
+    Path(path).write_text("\n".join(rows))
 
 
 # --------------------------------------------------------------------------
@@ -909,17 +928,19 @@ def how_to_cut(d, name, files, commands, note=""):
               "- **Finished trivet:** %s, %.4g in wide x %.4g in high" % (sp.blank, x1 - x0, y1 - y0),
               "- **Cutter:** %.4g in. Slots are %.4g in wide, leaving %.4g in per side for the finish pass."
               % (sp.cutter, sp.slot, sp.clearance / 2),
-              "- **Cut depth:** half the thickness, %.4g in, from each side" % (sp.thickness / 2),
+              "- **Slot depth:** %.4g in from each side (half the thickness, plus %.4g in for uneven wood)"
+              % (cut_depth(sp), EXTRA_DEPTH),
+              "- **Outline depth:** %.4g in, right through the wood" % outline_depth(sp),
               "", "## Important: the two sides only line up if", "",
               "- the blank is **perfectly rectangular**%s, and" % (", with all four sides equal" if turned else ""),
-              "- the design is **centred exactly on the blank**, for both sides.",
+              "- the design is **centred exactly on the blank**, for both sides. The blue guide box is the blank's edge.",
               "", "## Steps", ""]
-    steps = ["Top: cut the slots in `%s`." % files[0],
+    steps = ["Top: cut the slots in `%s` as pockets." % files[0],
              "Flip the wood left-to-right, like turning a page.%s" % ("" if turned else " Do not rotate it.")]
     if turned:
         steps += ["Turn the wood %d degrees clockwise as you look at it." % sp.turn]
-    steps += ["Back: cut the slots in `%s`%s." % (files[-1], "" if two else " again"),
-              "Cut the outline path last, and only once."]
+    steps += ["Back: cut the slots in `%s` as pockets%s." % (files[-1], "" if two else " again"),
+              "Cut the outline path last, once, right through."]
     lines += ["%d. %s" % (i, step) for i, step in enumerate(steps, 1)]
     return "\n".join(lines) + "\n"
 

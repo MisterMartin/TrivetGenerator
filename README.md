@@ -109,8 +109,12 @@ design that breaks a rule.
 The program tries `--tries` candidates (40) and keeps the best balanced one.
 More tries give better balance but take longer.
 
-SVGs are full size. Each path carries a Shaper Origin cut depth of half of
-`--thickness` (0.5 in); other CAM software ignores it, so set the depth there.
+SVGs are full size. For the Shaper Origin, the slots are marked as pockets and
+the outline as an outside cut. The slots are set to half of `--thickness` (0.5
+in) and the outline to all of it, so it is cut once, right through. Both go 0.01
+in deeper than that, in case the wood is a little thick. A blue guide box shows
+the edge of the blank and isn't cut. Other CAM software ignores these settings,
+so set the depths there and leave out the box.
 
 ## License
 

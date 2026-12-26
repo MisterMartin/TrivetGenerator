@@ -75,7 +75,7 @@ for o,t in [('--pattern','bars, zigzag, waves, flow, pinwheel, spiral, ripple, b
  ('--web','Least wood between slots. Default, and smallest allowed: the cutter diameter'),
  ('--margin','Least uncut border around the edge. Default 0.3 in'),
  ('--clearance','Slot width beyond the cutter, for the finish pass. Default 0.03 in'),
- ('--thickness','Wood thickness; each side is cut half this deep. Default 0.5 in'),
+ ('--thickness','Wood thickness; each side is cut half this deep, plus 0.01 in. Default 0.5 in'),
  ('--tries','Candidates compared per design. More is slower but better balanced. Default 40'),
  ('--seed','A whole number, or random for a new design every run. Default 83705'),
  ('--details','An earlier details.json file, to make that design again exactly. Only --out can be used with it'),
@@ -113,7 +113,7 @@ for i,d in enumerate(ds):
       'rotate':'Cut the top with <b>%s.svg</b>. Flip the wood left to right, turn it 90 degrees clockwise, then cut the same file again.'%nm,
       'two':'Cut the top with <b>%s_top.svg</b>. Flip the wood left to right without turning it, then cut <b>%s_back.svg</b>.'%(nm,nm)}['two' if two else j['mode']]
     half=(W-2*M-20)/2
-    y1=para(c,'<b>Cutting</b><br/>'+cut+' Cut %.4g in deep from each side.'%(j['thickness']/2),st(9),M,y,half)
+    y1=para(c,'<b>Cutting</b><br/>'+cut+' Cut %.4g in deep from each side, then the outline once, right through.'%(j['thickness']/2+0.01),st(9),M,y,half)
     y2=para(c,'<b>Measurements</b><br/>%d openings, %.0f%% of the face open<br/>Slot width %s, least wood between slots %s<br/>Balance score %.0f of 100'
       %(m['windows'],100*m['open_share'],frac(j['cutter']+j['clearance']),frac(m['web']),j['score']),st(9),M+half+20,y,half)
     y=para(c,'<b>Command</b>',st(9),M,min(y1,y2)-6,FW); y=code(c,CMD[nm],M,y-3,FW)

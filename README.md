@@ -33,7 +33,7 @@ Each design gets its own folder in `designs/`, or in the `--out` folder:
 | `NAME.svg` | Cutting paths, when one file does both sides |
 | `NAME_top.svg`, `NAME_back.svg` | Cutting paths, when the sides differ. The back is already mirrored |
 | `NAME_preview.png` | Finished piece, light pattern, top face and back face |
-| `how_to_cut.txt` | Size of the rectangular blank to start with, which file to cut, and how to flip and turn the wood |
+| `how_to_cut.md` | The command that makes the design again, size of the rectangular blank to start with, which file to cut, and how to flip and turn the wood |
 | `details.json` | Settings and measurements |
 
 The same command always gives the same design, because `--seed` defaults to
@@ -42,7 +42,7 @@ one every run.
 
 Hexagons are never turned, only flipped: when the back needs a 60 degree turn,
 it gets its own file with the turn built in. Squares and circles may need a 90
-degree turn, so start with the square blank given in `how_to_cut.txt`.
+degree turn, so start with the square blank given in `how_to_cut.md`.
 
 Changing any other option, even `--clearance` or `--margin`, can give quite a
 different design from the same seed. To get an earlier design back exactly, use

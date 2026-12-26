@@ -85,7 +85,7 @@ for o,t in [('--pattern','bars, zigzag, waves, flow, pinwheel, spiral, ripple, b
     y=para(c,t,st(9.5),M+82,y,FW-82)-3
 y=para(c,'Lengths are in inches: 0.25, 1/4 and 6mm all work.',st(9.5),M,y-3,FW)
 y=head('What you get',y)
-y=para(c,'Each design is saved in its own folder inside <b>designs</b>, or the folder you name with --out, with the SVG cutting paths, a preview picture, blank size and cutting steps (how_to_cut.txt) and the settings used (details.json). '
+y=para(c,'Each design is saved in its own folder inside <b>designs</b>, or the folder you name with --out, with the SVG cutting paths, a preview picture, blank size and cutting steps (how_to_cut.md) and the settings used (details.json). '
  'Every design page here shows the command that recreates it.',st(10),M,y,FW)
 assert y>40,y
 c.bookmarkPage('run'); c.addOutlineEntry('Running trivet.py','run'); foot(1); c.showPage()

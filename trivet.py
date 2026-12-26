@@ -870,34 +870,46 @@ def rough_blank(sp):
     return [math.ceil(side * 8 - 1e-6) / 8 for side in (x1 - x0, y1 - y0)]
 
 
-def how_to_cut(d, files):
+def how_to_cut(d, name, files, commands, note=""):
+    """The cutting steps, as Markdown."""
     sp = d.sp
     x0, y0, x1, y1 = sp.outline.bounds
     wide, high = rough_blank(sp)
-    lines = ["Starting blank: rectangle, %g in wide x %g in high x %g in thick" % (wide, high, sp.thickness),
-             "Finished trivet: %s, %.4g in wide x %.4g in high" % (sp.blank, x1 - x0, y1 - y0),
-             "Cutter: %.4g in. Slots are %.4g in wide, leaving %.4g in per side for the finish pass."
-             % (sp.cutter, sp.slot, sp.clearance / 2),
-             "Cut depth: half the thickness, %.4g in, from each side." % (sp.thickness / 2),
-             "", "IMPORTANT: the two sides only line up if",
-             "  - the blank is perfectly rectangular%s, and"
-             % (", with all four sides equal" if d.mode == "rotate" and not has_back_file(d) else ""),
-             "  - the design is centred exactly on the blank, for both sides.",
-             "", "1. Top: cut the slots in %s." % files[0],
-             "2. Flip the wood left-to-right, like turning a page."]
-    if has_back_file(d):
-        lines += ["3. Do not turn it. Back: cut the slots in %s." % files[1],
-                  "   (That file is already mirrored for the flip.)"]
-    elif d.mode == "rotate":
-        lines += ["3. Turn the wood %d degrees clockwise as you look at it." % sp.turn,
-                  "4. Back: cut the slots in %s again." % files[0]]
+    two, turned = has_back_file(d), d.mode == "rotate" and not has_back_file(d)
+    lines = ["# How to cut %s" % name, "",
+             "## Make this design again", "", "```"] + commands + ["```", ""]
+    if note:
+        lines += [note, ""]
+    lines += ["## Files", ""]
+    if two:
+        lines += ["- Top: `%s`" % files[0],
+                  "- Back: `%s` (already mirrored for the flip)" % files[1]]
     else:
-        lines += ["3. Do not turn it. Back: cut the slots in %s again." % files[0]]
-    lines += ["", "Cut the outline path last, and only once."]
+        lines += ["- Top and back: `%s`" % files[0]]
+    lines += ["", "## Sizes", "",
+              "- **Starting blank:** rectangle, %g in wide x %g in high x %g in thick" % (wide, high, sp.thickness),
+              "- **Finished trivet:** %s, %.4g in wide x %.4g in high" % (sp.blank, x1 - x0, y1 - y0),
+              "- **Cutter:** %.4g in. Slots are %.4g in wide, leaving %.4g in per side for the finish pass."
+              % (sp.cutter, sp.slot, sp.clearance / 2),
+              "- **Cut depth:** half the thickness, %.4g in, from each side" % (sp.thickness / 2),
+              "", "## Important: lining up the two sides", "",
+              "The two sides only line up if:", "",
+              "- the blank is **perfectly rectangular**%s, and" % (", with all four sides equal" if turned else ""),
+              "- the design is **centred exactly on the blank**, for both sides.",
+              "", "## Steps", ""]
+    steps = ["Top: cut the slots in `%s`." % files[0],
+             "Flip the wood left-to-right, like turning a page."]
+    if turned:
+        steps += ["Turn the wood %d degrees clockwise as you look at it." % sp.turn]
+    else:
+        steps += ["Do not turn the wood."]
+    steps += ["Back: cut the slots in `%s`%s." % (files[-1], "" if two else " again"),
+              "Cut the outline path last, and only once."]
+    lines += ["%d. %s" % (i, step) for i, step in enumerate(steps, 1)]
     return "\n".join(lines) + "\n"
 
 
-def save(d, folder, name, info):
+def save(d, folder, name, info, commands, note):
     folder.mkdir(parents=True)
     if has_back_file(d):
         files = [name + "_top.svg", name + "_back.svg"]
@@ -908,7 +920,7 @@ def save(d, folder, name, info):
     label = ("two files" if has_back_file(d) else
              "one file, flip" if d.mode == "flip" else "one file, flip and turn %d°" % d.sp.turn)
     preview(d, folder / (name + "_preview.png"), "%s  (%s)" % (name, label))
-    (folder / "how_to_cut.txt").write_text(how_to_cut(d, files))
+    (folder / "how_to_cut.md").write_text(how_to_cut(d, name, files, commands, note))
     (folder / "details.json").write_text(json.dumps(
         dict(info, pattern=d.name, mode=d.mode, parameters=d.params, measurements=d.metrics, score=d.score),
         indent=2) + "\n")
@@ -984,6 +996,10 @@ RECIPE = ("blank", "size", "cutter", "clearance", "web", "margin", "thickness", 
 
 ADJUSTABLE = ("cutter", "clearance", "margin")
 
+# commands in how_to_cut.md leave these out; seed is None so that it is always shown
+DEFAULTS = dict(pattern="random", blank="random", mode="auto", size=7.0, cutter=0.25, clearance=0.03,
+                web=None, margin=0.3, thickness=0.5, count=1, tries=40, seed=None)
+
 
 def read_details(path):
     path = path / "details.json" if path.is_dir() else path
@@ -1049,6 +1065,39 @@ def apply_changes(base, changes):
     return (a,) + adjust(old, sp)
 
 
+def show_length(v):
+    """A length as you would type it, that reads back as exactly the same number."""
+    mm = "%.6gmm" % (v * 25.4)
+    return mm if len(mm) < len(repr(v)) and length(mm) == v else repr(v)
+
+
+def options(a, names):
+    """The given settings as command line options, leaving out the defaults."""
+    out = ""
+    for k in names:
+        v = getattr(a, k)
+        if v != DEFAULTS[k]:
+            out += " --%s %s" % (k, show_length(v) if isinstance(v, float) else v)
+    return out
+
+
+def commands_for(a, number, extra=None):
+    """The commands that make this design again, and a note, for how_to_cut.md."""
+    first = argparse.Namespace(**vars(a))
+    if extra:       # start from the original design's settings
+        vars(first).update({k: extra["adjusted_from"][k] for k in RECIPE})
+    # designs in a batch depend on their number, so the whole batch is made again
+    first.count = number
+    make = "python3 trivet.py" + options(first, (
+        "pattern", "blank", "mode", "size", "cutter", "clearance", "web", "margin", "thickness", "count",
+        "seed", "tries"))
+    if extra:
+        name = "%s_%s_%d-%d" % (extra["adjusted_from"]["pattern"], extra["blank"], first.seed, number)
+        return [make + " --out remake", "python3 trivet.py --adjust remake/%s/details.json" % name + "".join(
+            " --%s %s" % (k, show_length(v)) for k, v in extra["changes"].items())], ""
+    return [make], "This is number %d of the %d designs it makes." % (number, number) if number > 1 else ""
+
+
 def size_trouble(a):
     if a.cutter <= 0 or a.thickness <= 0:
         return "cutter and thickness must be positive"
@@ -1067,7 +1116,8 @@ def store(design, a, number, extra=None):
     keep = ("blank", "size", "cutter", "clearance", "web", "margin", "thickness", "count", "tries", "seed")
     save(design, a.out / label, label,
          dict({k: getattr(a, k) for k in keep}, out=str(a.out), number=number,
-              requested={"pattern": a.pattern, "mode": a.mode}, **(extra or {})))
+              requested={"pattern": a.pattern, "mode": a.mode}, **(extra or {})),
+         *commands_for(a, number, extra and dict(extra, blank=design.sp.blank)))
     print("%-34s %-6s score %3.0f  %d openings  -> %s"
           % (label, design.mode, design.score, design.metrics["windows"], a.out / label))
     return label
@@ -1076,19 +1126,19 @@ def store(design, a, number, extra=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Create two-sided CNC trivet designs.",
                                  epilog="Lengths are inches: 0.25, 1/4 or 6mm all work.")
-    ap.add_argument("--pattern", default="random", choices=["random"] + list(PATTERNS))
-    ap.add_argument("--blank", default="random", choices=["random", "square", "circle", "hexagon"])
-    ap.add_argument("--mode", default="auto", choices=["auto", "flip", "rotate", "two"],
+    ap.add_argument("--pattern", default=DEFAULTS["pattern"], choices=["random"] + list(PATTERNS))
+    ap.add_argument("--blank", default=DEFAULTS["blank"], choices=["random", "square", "circle", "hexagon"])
+    ap.add_argument("--mode", default=DEFAULTS["mode"], choices=["auto", "flip", "rotate", "two"],
                     help="flip: same file on both sides; rotate: same file, wood also turned "
                          "(on hexagons, a turned back file instead); two: separate back file")
-    ap.add_argument("--size", type=length, default=7.0, help="diameter, side, or across flats (default 7)")
-    ap.add_argument("--cutter", type=length, default=0.25, help="cutter diameter (default 0.25)")
-    ap.add_argument("--clearance", type=length, default=0.03, help="slot width beyond the cutter (default 0.03)")
+    ap.add_argument("--size", type=length, default=DEFAULTS["size"], help="diameter, side, or across flats (default 7)")
+    ap.add_argument("--cutter", type=length, default=DEFAULTS["cutter"], help="cutter diameter (default 0.25)")
+    ap.add_argument("--clearance", type=length, default=DEFAULTS["clearance"], help="slot width beyond the cutter (default 0.03)")
     ap.add_argument("--web", type=length, help="least wood between slots (default and minimum: cutter diameter)")
-    ap.add_argument("--margin", type=length, default=0.3, help="least uncut border (default 0.3)")
-    ap.add_argument("--thickness", type=length, default=0.5, help="wood thickness (default 0.5)")
-    ap.add_argument("--count", type=int, default=1, help="number of designs")
-    ap.add_argument("--tries", type=int, default=40, help="candidates considered per design (default 40)")
+    ap.add_argument("--margin", type=length, default=DEFAULTS["margin"], help="least uncut border (default 0.3)")
+    ap.add_argument("--thickness", type=length, default=DEFAULTS["thickness"], help="wood thickness (default 0.5)")
+    ap.add_argument("--count", type=int, default=DEFAULTS["count"], help="number of designs")
+    ap.add_argument("--tries", type=int, default=DEFAULTS["tries"], help="candidates considered per design (default 40)")
     ap.add_argument("--seed", type=seed_value,
                     help="a whole number, or 'random' for new designs every run (default %d)" % SEED)
     ap.add_argument("--out", type=Path, default=Path("designs"), help="output folder (default designs)")

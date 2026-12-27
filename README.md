@@ -1,7 +1,10 @@
 # Trivet designer
 
-Creates two-sided trivet designs: slots cut halfway through from the top, and
-halfway through from the back, so light shows where they cross.
+[![A round trivet with pinwheel slots: the finished piece, held up to the light, and both faces](gallery/pinwheel_circle_83705-1/pinwheel_circle_83705-1_preview.png)](gallery/pinwheel_circle_83705-1/)
+
+Creates two-sided trivet designs as SVG files, which can be used for CNC
+cutting: slots cut halfway through from the top, and halfway through from the
+back, so light shows where they cross.
 
 ## Setup (once)
 
@@ -13,6 +16,7 @@ halfway through from the back, so light shows where they cross.
     python3 trivet.py --seed random                   # a new design every time
     python3 trivet.py --count 12                      # twelve designs and a gallery picture
     python3 trivet.py --pattern spiral --blank circle
+    python3 trivet.py --pattern hexspiral             # a spiral shaped like its hexagon
     python3 trivet.py --cutter 1/8 --size 8           # inches; 6mm also works
     python3 trivet.py --out my-trivets                # save somewhere other than designs/
     python3 trivet.py --list                          # describe the patterns
@@ -110,12 +114,36 @@ design that breaks a rule.
 The program tries `--tries` candidates (40) and keeps the best balanced one.
 More tries give better balance but take longer.
 
+## What the score means
+
+The score printed for each design is how evenly light shows through it, from 0
+to 100. Higher is better. Every design starts at 100 and loses points for:
+
+| Problem | Meaning |
+|---|---|
+| Patchy light | Some areas are brighter than others. This usually costs the most |
+| Dark areas | A large spot has no openings |
+| Uncut areas | A large spot has no slots on one face |
+| Lopsided light | The light is centred away from the middle |
+| Too little light | Less than 9% of the face is open |
+| Specks | Some openings are too tiny to count |
+
+The program uses it to choose the best of its candidates. It doesn't measure
+strength, because every saved design has already passed the rules above, or
+beauty. `boxes_hexagon_83705-1` has the lowest score in the gallery, 63, because
+its centre is dark, but that is part of its star pattern.
+
+## Cutting files
+
 SVGs are full size. For the Shaper Origin, the slots are marked as pockets and
 the outline as an outside cut. The slots are set to half of `--thickness` (0.5
 in) and the outline to all of it, so it is cut once, right through. Both go 0.01
-in deeper than that, in case the wood is a little thick. A blue guide box shows
-the edge of the blank and isn't cut. Other CAM software ignores these settings,
-so set the depths there and leave out the box.
+in deeper than that, in case the wood is a little thick. The
+rectangle around the design is the bounding box: another outside cut, right
+through, that cuts the blank to its exact size. Cut it with the top, before
+flipping the wood, so that the blank's centre can be found exactly for the back.
+Skip it only if the blank is already the exact size. Other CAM software ignores
+these settings, so set the depths there.
 
 ## License
 

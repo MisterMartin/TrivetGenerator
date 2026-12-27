@@ -62,12 +62,12 @@ def head(t,y): return para(c,t,st(14,'#222222',True),M,y-16,FW)-5
 y=head('Running trivet.py',y)
 y=para(c,'You need Python 3.8 or later. In a terminal, go to the folder that holds trivet.py and install the libraries once:',st(10),M,y,FW)
 y=code(c,'python3 -m pip install -r requirements.txt',M,y-5,FW)
-y=para(c,'Then make a design. The same command always gives the same design. For a new one every time, add --seed random:',st(10),M,y-9,FW)
+y=para(c,'Then make a design. The same command always gives the same one. For a new one, add --seed random:',st(10),M,y-9,FW)
 y=code(c,'python3 trivet.py\npython3 trivet.py --seed random',M,y-5,FW)
 y=para(c,'More examples:',st(10),M,y-9,FW)
 y=code(c,'python3 trivet.py --count 12                         # twelve designs and a gallery picture\npython3 trivet.py --pattern waves --blank square\npython3 trivet.py --cutter 1/8 --size 8\npython3 trivet.py --list                             # describe the patterns\npython3 trivet.py --help                             # every option',M,y-5,FW,8.6)
 y=head('Main options',y)
-for o,t in [('--pattern','bars, zigzag, waves, flow, pinwheel, spiral, ripple, boxes, chevron, cube, basket, or random (default)'),
+for o,t in [('--pattern','bars, zigzag, waves, flow, pinwheel, spiral, hexspiral, ripple, boxes, chevron, cube, basket, or random (default)'),
  ('--blank','square, circle, hexagon, or random (default)'),
  ('--mode','How the back is cut. flip: same file; rotate: same file, wood also turned (hexagons get a turned back file); two: separate back file. Default auto'),
  ('--size','Diameter, side, or hexagon width across the flats. Default 7 in'),
@@ -109,11 +109,11 @@ for i,d in enumerate(ds):
     y=para(c,'%s, %s'%(k.capitalize(),{'square':'square blank','circle':'round blank','hexagon':'hexagonal blank'}[b]),st(14,'#222222',True),M,yb-6,W-2*M)
     y=para(c,NOTE[nm],st(10),M,y-3,W-2*M)-8
     two=os.path.exists(G+'/%s/%s_back.svg'%(nm,nm))
-    cut={'flip':'Cut the top with <b>%s.svg</b>. Flip the wood left to right without turning it, then cut the same file again.'%nm,
-      'rotate':'Cut the top with <b>%s.svg</b>. Flip the wood left to right, turn it 90 degrees clockwise, then cut the same file again.'%nm,
-      'two':'Cut the top with <b>%s_top.svg</b>. Flip the wood left to right without turning it, then cut <b>%s_back.svg</b>.'%(nm,nm)}['two' if two else j['mode']]
+    cut={'flip':'Cut the top with <b>%s.svg</b>, including the bounding box. Flip the wood left to right without turning it, then cut the same file again.'%nm,
+      'rotate':'Cut the top with <b>%s.svg</b>, including the bounding box. Flip the wood left to right, turn it 90 degrees clockwise, then cut the same file again.'%nm,
+      'two':'Cut the top with <b>%s_top.svg</b>, including the bounding box. Flip the wood left to right without turning it, then cut <b>%s_back.svg</b>.'%(nm,nm)}['two' if two else j['mode']]
     half=(W-2*M-20)/2
-    y1=para(c,'<b>Cutting</b><br/>'+cut+' Cut %.4g in deep from each side, then the outline once, right through.'%(j['thickness']/2+0.01),st(9),M,y,half)
+    y1=para(c,'<b>Cutting</b><br/>'+cut+' Cut %.4g in deep from each side, then the outline once, right through. Do not cut the bounding box again.'%(j['thickness']/2+0.01),st(9),M,y,half)
     y2=para(c,'<b>Measurements</b><br/>%d openings, %.0f%% of the face open<br/>Slot width %s, least wood between slots %s<br/>Balance score %.0f of 100'
       %(m['windows'],100*m['open_share'],frac(j['cutter']+j['clearance']),frac(m['web']),j['score']),st(9),M+half+20,y,half)
     y=para(c,'<b>Command</b>',st(9),M,min(y1,y2)-6,FW); y=code(c,CMD[nm],M,y-3,FW)

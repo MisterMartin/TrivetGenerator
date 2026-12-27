@@ -192,6 +192,8 @@ def pinwheel(sp, rng):
 @pattern(("flip", "two"), ("circle", "hexagon", "square"))
 def spiral(sp, rng):
     """One or more coils winding out from the centre."""
+    if sp.blank == "hexagon":
+        return six_arms(sp, rng)
     arms = rng.randint(1, 5)
     spacing = sp.pitch * rng.uniform(1.0, 1.3) * (1 + 0.012 * arms ** 2)
     r0 = max(sp.pitch * 0.75, arms * sp.pitch / TAU * 1.15)
@@ -204,6 +206,40 @@ def spiral(sp, rng):
             r = r0 + arms * spacing * a / TAU
         lines.append(LineString(polar(pts)))
     return lines, {"arms": arms, "spacing": spacing}
+
+
+def six_arms(sp, rng, sharp=None):
+    """Spiral with an arm for each corner of a hexagon: any other number leaves corners dark.
+
+    The coils are round, or with `sharp` they follow a hexagon with rounded
+    corners; higher gives tighter corners.
+    """
+    arms = 6
+    spacing = sp.pitch * rng.uniform(1.3, 1.75)
+    phase = rng.uniform(0, TAU / arms)
+    r0 = max(sp.pitch * 0.75, arms * sp.pitch / TAU * 1.15)
+    lines = []
+    for k in range(arms):
+        pts, a, r, flat = [], 0.0, r0, r0      # flat: distance out to the coil's flat sides
+        while r < sp.reach and flat < sp.size * 0.75:
+            at = a + phase + TAU * k / arms
+            r = flat
+            if sharp:
+                r *= sum(abs(math.cos(at - math.radians(d))) ** sharp for d in (30, 90, 150)) ** (-1 / sharp)
+            pts.append((r, at))
+            a += STEP / r
+            flat = r0 + arms * spacing * a / TAU
+        lines.append(LineString(polar(pts)))
+    return lines, {"arms": arms, "spacing": spacing, "phase": phase}
+
+
+@pattern(("flip", "two"), ("hexagon",))
+def hexspiral(sp, rng):
+    """Six coils that wind out in the shape of a hexagon."""
+    sharp = rng.uniform(6, 20)
+    lines, params = six_arms(sp, rng, sharp)
+    # a separate back must keep its sides along the blank's
+    return lines, dict(params, sharpness=sharp, turn=rng.choice((60, 120, 180)))
 
 
 @pattern(("flip", "rotate", "two"))
@@ -714,15 +750,16 @@ def cut_depth(sp):
 
 
 def outline_depth(sp):
-    """The outline is cut once, right through."""
+    """The outline and the bounding box are each cut once, right through."""
     return sp.thickness + EXTRA_DEPTH
 
 
 def write_svg(path, sp, polys, title):
-    """The outline, the slots as pockets, and the blank as a guide around them."""
+    """The outline, the slots as pockets, and the bounding box that cuts the blank to size."""
     w, h = rough_blank(sp)
     # Shaper Origin settings, written the way Shaper Studio exports them. The
-    # colours mean the same: black outside, grey pocket, blue guide.
+    # colours mean the same: black outside, grey pocket. The bounding box is an
+    # outside cut too, but isn't filled, because it would hide the outline.
     def cut(kind, depth):
         return ('shaper:cutType="%s" shaper:cutDepth="%.4fmm" shaper:cutOffset="0in" shaper:toolDia="%.6gin"'
                 % (kind, depth * 25.4, sp.cutter))
@@ -737,8 +774,9 @@ def write_svg(path, sp, polys, title):
     rows += ['<path %s d="%s"/>' % (cut("pocket", cut_depth(sp)), path_data(p, w, h))
              for p in polys]
     rows += ["</g>",
-             '<g id="blank"><path shaper:cutType="guide" fill="none" stroke="#0068FF" stroke-width="0.5" '
-             'd="M0,0 L%.4f,0 L%.4f,%.4f L0,%.4f Z"/></g>' % (w * UNITS, w * UNITS, h * UNITS, h * UNITS),
+             '<g id="blank"><path %s fill="none" stroke="#000000" stroke-width="0.5" '
+             'd="M0,0 L%.4f,0 L%.4f,%.4f L0,%.4f Z"/></g>'
+             % (cut("outside", outline_depth(sp)), w * UNITS, w * UNITS, h * UNITS, h * UNITS),
              "</svg>", ""]
     Path(path).write_text("\n".join(rows))
 
@@ -927,23 +965,28 @@ def how_to_cut(d, name, files, commands, note=""):
     else:
         lines += ["- Top and back: `%s`" % files[0]]
     lines += ["", "## Sizes", "",
-              "- **Starting blank:** rectangle, %g in wide x %g in high x %g in thick" % (wide, high, sp.thickness),
+              "- **Blank (the bounding box):** rectangle, exactly %g in wide x %g in high x %g in thick" % (wide, high, sp.thickness),
               "- **Finished trivet:** %s, %.4g in wide x %.4g in high" % (sp.blank, x1 - x0, y1 - y0),
               "- **Cutter:** %.4g in. Slots are %.4g in wide, leaving %.4g in per side for the finish pass."
               % (sp.cutter, sp.slot, sp.clearance / 2),
               "- **Slot depth:** %.4g in from each side (half the thickness, plus %.4g in for uneven wood)"
               % (cut_depth(sp), EXTRA_DEPTH),
-              "- **Outline depth:** %.4g in, right through the wood" % outline_depth(sp),
+              "- **Outline and bounding box depth:** %.4g in, right through the wood" % outline_depth(sp),
               "", "## Important: the two sides only line up if", "",
-              "- the blank is **perfectly rectangular**%s, and" % (", with all four sides equal" if turned else ""),
-              "- the design is **centred exactly on the blank**, for both sides. The blue guide box is the blank's edge.",
+              "- the blank is **perfectly rectangular%s** and **MUST be the exact size, or CUT TO THE EXACT SIZE "
+              "USING THE BOUNDING BOX**, and" % (", with all four sides equal," if turned else ""),
+              "- the design is **centred exactly on the blank**, for both sides.",
               "", "## Steps", ""]
     steps = ["Top: cut the slots in `%s` as pockets." % files[0],
+             "Before moving the wood, cut out the bounding box (the outer rectangle), right through. "
+             "Skip this only if the blank is already the exact size.",
              "Flip the wood left-to-right, like turning a page.%s" % ("" if turned else " Do not rotate it.")]
     if turned:
         steps += ["Turn the wood %d degrees clockwise as you look at it." % sp.turn]
-    steps += ["Back: cut the slots in `%s` as pockets%s." % (files[-1], "" if two else " again"),
-              "Cut the outline path last, once, right through."]
+    steps += ["Find the exact centre of the blank, for example with the Shaper's probe and grid, "
+              "and centre the design on it.",
+              "Back: cut the slots in `%s` as pockets%s." % (files[-1], "" if two else " again"),
+              "Cut the outline of the trivet last, once, right through. Do not cut the bounding box again."]
     lines += ["%d. %s" % (i, step) for i, step in enumerate(steps, 1)]
     return "\n".join(lines) + "\n"
 
@@ -1076,7 +1119,9 @@ def seed_value(text):
 
 def usable_patterns(a):
     """The patterns that suit the requested pattern, blank and mode."""
-    names = list(PATTERNS) if a.pattern == "random" else [a.pattern]
+    # hexspiral is left out because generate() swaps it for spiral: adding a name
+    # to this list would change what every "random" command makes
+    names = [n for n in PATTERNS if n != "hexspiral"] if a.pattern == "random" else [a.pattern]
     if a.pattern == "random" and a.blank != "random":
         names = [n for n in names if a.blank in PATTERNS[n]["blanks"]]
     if a.mode != "auto":
@@ -1098,6 +1143,8 @@ def generate(a, only=None):
         design = None
         for name in order:
             blank = a.blank if a.blank != "random" else rng.choice(PATTERNS[name]["blanks"])
+            if a.pattern == "random" and name == "spiral" and blank == "hexagon":
+                name = rng.choice(("spiral", "hexspiral"))
             sp = Spec(blank, a.size, a.cutter, a.clearance, a.web, a.margin, a.thickness)
             design = create(sp, name, a.mode, rng, a.tries)
             if design:

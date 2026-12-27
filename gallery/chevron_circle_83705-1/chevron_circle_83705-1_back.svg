@@ -15,5 +15,5 @@
 <path shaper:cutType="pocket" shaper:cutDepth="6.6040mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" d="M246.4514,117.7547 L174.7646,70.4886 A10.0800,10.0800 0 0 1 184.1135,52.7370 A10.0800,10.0800 0 0 1 185.8618,53.6578 L252.0000,97.2655 L318.1382,53.6578 A10.0800,10.0800 0 0 1 330.7706,69.2445 A10.0800,10.0800 0 0 1 329.2354,70.4886 L257.5486,117.7547 A10.0800,10.0800 0 0 1 246.4514,117.7547 Z"/>
 <path shaper:cutType="pocket" shaper:cutDepth="6.6040mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" d="M293.2285,46.7478 L257.5486,70.2731 A10.0800,10.0800 0 0 1 246.4514,70.2731 L210.7715,46.7478 A10.0800,10.0800 0 0 1 220.1203,28.9962 A10.0800,10.0800 0 0 1 221.8687,29.9170 L252.0000,49.7838 L282.1313,29.9170 A10.0800,10.0800 0 0 1 294.7637,45.5036 A10.0800,10.0800 0 0 1 293.2285,46.7478 Z"/>
 </g>
-<g id="blank"><path shaper:cutType="guide" fill="none" stroke="#0068FF" stroke-width="0.5" d="M0,0 L504.0000,0 L504.0000,504.0000 L0,504.0000 Z"/></g>
+<g id="blank"><path shaper:cutType="outside" shaper:cutDepth="12.9540mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" fill="none" stroke="#000000" stroke-width="0.5" d="M0,0 L504.0000,0 L504.0000,504.0000 L0,504.0000 Z"/></g>
 </svg>

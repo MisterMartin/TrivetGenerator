@@ -18,5 +18,5 @@
 <path shaper:cutType="pocket" shaper:cutDepth="6.6040mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" d="M66.9211,412.8954 L97.9982,466.7225 A10.0800,10.0800 0 0 0 116.2728,458.4424 A15.0220,15.0220 0 0 0 114.6201,455.1926 L42.8211,330.8330 A10.0800,10.0800 0 0 0 24.5465,339.1131 A17.9818,17.9818 0 0 0 26.6011,343.0591 L66.9211,412.8954 Z"/>
 <path shaper:cutType="pocket" shaper:cutDepth="6.6040mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" d="M43.5630,456.3110 A341.2822,341.2822 0 0 0 49.9224,467.2826 A10.0800,10.0800 0 0 0 67.6163,457.8250 A11.4445,11.4445 0 0 0 66.7821,456.2076 L42.8211,414.7060 A10.0800,10.0800 0 0 0 24.5465,422.9861 A15.6328,15.6328 0 0 0 26.2830,426.3811 L43.5630,456.3110 Z"/>
 </g>
-<g id="blank"><path shaper:cutType="guide" fill="none" stroke="#0068FF" stroke-width="0.5" d="M0,0 L504.0000,0 L504.0000,504.0000 L0,504.0000 Z"/></g>
+<g id="blank"><path shaper:cutType="outside" shaper:cutDepth="12.9540mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" fill="none" stroke="#000000" stroke-width="0.5" d="M0,0 L504.0000,0 L504.0000,504.0000 L0,504.0000 Z"/></g>
 </svg>

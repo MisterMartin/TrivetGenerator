@@ -27,14 +27,14 @@ SHAPER = "{http://www.shapertools.com/namespaces/shaper}"
 
 
 def settings_trouble(path, info):
-    """Check the Shaper Origin settings: outline, then pockets, then the guide box."""
+    """Check the Shaper Origin settings: outline, then pockets, then the bounding box."""
     root = ElementTree.parse(path).getroot()
     paths = list(root.iter("{http://www.w3.org/2000/svg}path"))
     kinds = [p.get(SHAPER + "cutType") for p in paths]
-    if kinds != ["outside"] + ["pocket"] * (len(paths) - 2) + ["guide"]:
+    if kinds != ["outside"] + ["pocket"] * (len(paths) - 2) + ["outside"]:
         return "old or wrong cut types"
-    for p in paths[:-1]:
-        deep = info["thickness"] / (1 if p is paths[0] else 2) + 0.01     # the outline goes right through
+    for p in paths:     # the outline and the bounding box go right through
+        deep = info["thickness"] / (2 if p.get(SHAPER + "cutType") == "pocket" else 1) + 0.01
         depth, tool = p.get(SHAPER + "cutDepth"), p.get(SHAPER + "toolDia")
         if not depth.endswith("mm") or abs(float(depth[:-2]) / 25.4 - deep) > 1e-4:
             return "cut depth is " + depth
@@ -43,12 +43,12 @@ def settings_trouble(path, info):
     x0, y0, x1, y1 = S.Path(paths[-1].get("d")).bbox()
     box = [float(v) for v in root.get("viewBox").split()]
     if max(abs(a - b) for a, b in zip((x0, y0, x1, y1), box)) > 1e-3:
-        return "guide box is not the edge of the drawing"
+        return "bounding box is not the edge of the drawing"
     x0, y0, x1, y1 = S.Path(paths[0].get("d")).bbox()
     if abs(x0 + x1 - box[2]) > 2e-3 or abs(y0 + y1 - box[3]) > 2e-3:
-        return "design is not centred in the guide box"
+        return "design is not centred in the bounding box"
     if not (-1e-3 < box[2] - (x1 - x0) < PPI / 8 and -1e-3 < box[3] - (y1 - y0) < PPI / 8):
-        return "guide box is not the size of the blank"
+        return "bounding box is not the size of the blank"
 
 
 def load(path, radius):
@@ -56,9 +56,8 @@ def load(path, radius):
     svg = S.SVG.parse(path, ppi=PPI)
     w, h = svg.width / PPI, svg.height / PPI
     shapes, ends = [], []
-    for e in svg.elements():
-        if not isinstance(e, S.Path) or e.values.get(SHAPER + "cutType", e.values.get("cutType")) == "guide":
-            continue
+    # the last path is the bounding box, not part of the design
+    for e in [e for e in svg.elements() if isinstance(e, S.Path)][:-1]:
         assert isinstance(e[-1], S.Close), "open path in " + path
         pts, caps = [], []
         for s in e:

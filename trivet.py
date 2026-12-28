@@ -924,9 +924,18 @@ def has_back_file(d):
     """True if the back needs its own file.
 
     A hexagon blank can't practically be turned 60 degrees, so for "rotate" the
-    turn is put into a back file instead and the wood is only flipped.
+    turn is put into a back file instead and the wood is only flipped. A "two"
+    design whose back file would match the top one needs only the top file.
     """
-    return d.mode == "two" or (d.mode == "rotate" and d.sp.blank == "hexagon")
+    if d.mode == "two":
+        return not same_slots(d.top, move(d.back, MIRROR))
+    return d.mode == "rotate" and d.sp.blank == "hexagon"
+
+
+def same_slots(a, b, gap=0.002):
+    """True if two sets of slots match to within `gap` everywhere."""
+    a, b = unary_union(a), unary_union(b)
+    return a.symmetric_difference(b).area < gap * a.length and a.hausdorff_distance(b) < gap
 
 
 def rough_blank(sp):
@@ -1081,7 +1090,7 @@ def save(d, folder, name, info, commands, note):
         files = [name + ".svg"]
     write_svg(folder / files[0], d.sp, d.top, name)
     label = ("two files" if has_back_file(d) else
-             "one file, flip" if d.mode == "flip" else "one file, flip and turn %d°" % d.sp.turn)
+             "one file, flip" if d.mode != "rotate" else "one file, flip and turn %d°" % d.sp.turn)
     preview(d, folder / (name + "_preview.png"), "%s  (%s)" % (name, label))
     tilt_view(d.sp, d.top, d.back, 640, clear=True).save(folder / (name + "_3d.png"))
     steps = how_to_cut(d, name, files, commands, note)
@@ -1301,7 +1310,7 @@ def main(argv=None):
     ap.add_argument("--blank", default=DEFAULTS["blank"], choices=["random", "square", "circle", "hexagon"])
     ap.add_argument("--mode", default=DEFAULTS["mode"], choices=["auto", "flip", "rotate", "two"],
                     help="flip: same file on both sides; rotate: same file, wood also turned "
-                         "(on hexagons, a turned back file instead); two: separate back file")
+                         "(on hexagons, a turned back file instead); two: separate back file, unless it would match the top")
     ap.add_argument("--size", type=length, default=DEFAULTS["size"], help="diameter, side, or across flats (default 7)")
     ap.add_argument("--cutter", type=length, default=DEFAULTS["cutter"], help="cutter diameter (default 0.25)")
     ap.add_argument("--clearance", type=length, default=DEFAULTS["clearance"], help="slot width beyond the cutter (default 0.03)")

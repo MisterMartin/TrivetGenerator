@@ -2,7 +2,9 @@
 
 [![A round trivet with pinwheel slots: the finished piece, held up to the light, and both faces](gallery/pinwheel_circle_83705-1/pinwheel_circle_83705-1_preview.png)](gallery/pinwheel_circle_83705-1/)
 
-Creates two-sided geometric designs as SVG files, which can be used for CNC
+Examples can be seen in [trivet_gallery.pdf](gallery/trivet_gallery.pdf).
+
+This python program creates two-sided geometric designs as SVG files, which can be used for CNC
 cutting: slots cut halfway through from the top, and halfway through from the
 back, so light shows where they cross. 
 

@@ -440,7 +440,7 @@ def back_from_same_file(sp, polys, mode):
 
     The wood is flipped left-to-right and, for "rotate", turned clockwise by
     sp.turn as you look at it (hexagons get a back file with the same effect; see
-    has_back_file). Relative to the wood the file turns the other way.
+    wood_turn). Relative to the wood the file turns the other way.
     """
     if mode == "rotate":
         polys = [affinity.rotate(p, -sp.turn, origin=(0, 0)) for p in polys]
@@ -755,11 +755,12 @@ def outline_depth(sp):
 
 
 def write_svg(path, sp, polys, title):
-    """The outline, the slots as pockets, and the bounding box that cuts the blank to size."""
+    """The outline, the slots as pockets, and the bounding box (the exact blank)."""
     w, h = rough_blank(sp)
     # Shaper Origin settings, written the way Shaper Studio exports them. The
-    # colours mean the same: black outside, grey pocket. The bounding box is an
-    # outside cut too, but isn't filled, because it would hide the outline.
+    # colours mean the same: black outside, grey pocket, blue guide. The
+    # bounding box is an outside cut too, but isn't filled, because it would hide
+    # the outline. On a square the outline does its job, so there it's a guide.
     def cut(kind, depth):
         return ('shaper:cutType="%s" shaper:cutDepth="%.4fmm" shaper:cutOffset="0in" shaper:toolDia="%.6gin"'
                 % (kind, depth * 25.4, sp.cutter))
@@ -773,10 +774,12 @@ def write_svg(path, sp, polys, title):
             '<g id="slots" fill="#7F7F7F">']
     rows += ['<path %s d="%s"/>' % (cut("pocket", cut_depth(sp)), path_data(p, w, h))
              for p in polys]
+    box = ('shaper:cutType="guide" fill="none" stroke="#0068FF"' if sp.blank == "square" else
+           cut("outside", outline_depth(sp)) + ' fill="none" stroke="#000000"')
     rows += ["</g>",
-             '<g id="blank"><path %s fill="none" stroke="#000000" stroke-width="0.5" '
+             '<g id="blank"><path %s stroke-width="0.5" '
              'd="M0,0 L%.4f,0 L%.4f,%.4f L0,%.4f Z"/></g>'
-             % (cut("outside", outline_depth(sp)), w * UNITS, w * UNITS, h * UNITS, h * UNITS),
+             % (box, w * UNITS, w * UNITS, h * UNITS, h * UNITS),
              "</svg>", ""]
     Path(path).write_text("\n".join(rows))
 
@@ -885,10 +888,11 @@ def tilt_view(sp, top, back, size, clear=False):
 
 def preview(d, path, label, size=640):
     sp = d.sp
+    over = (1, 0, 0, -1) if wood_turn(d) == 180 else MIRROR      # the way the steps say to flip it
     panels = [("Finished piece", tilt_view(sp, d.top, d.back, size)),
               ("Held up to the light", light_view(sp, d.top, d.back, size)),
               ("Top face", face_view(sp, d.top, d.back, size)),
-              ("Back face, after flipping", face_view(sp, move(d.back, MIRROR), move(d.top, MIRROR), size))]
+              ("Back face, after flipping", face_view(sp, move(d.back, over), move(d.top, over), size))]
     pad, head = 24, 74
     im = Image.new("RGB", (2 * size + 3 * pad, 2 * (size + 40) + 2 * pad + head), "white")
     dr = ImageDraw.Draw(im)
@@ -920,16 +924,22 @@ def gallery(items, path, size=300):
 # --------------------------------------------------------------------------
 # Command line
 # --------------------------------------------------------------------------
-def has_back_file(d):
-    """True if the back needs its own file.
+def wood_turn(d):
+    """How to cut the back with the top file: degrees to turn the wood clockwise
+    after flipping it left to right. None if the back needs its own file.
 
-    A hexagon blank can't practically be turned 60 degrees, so for "rotate" the
-    turn is put into a back file instead and the wood is only flipped. A "two"
-    design whose back file would match the top one needs only the top file.
+    Only turns that suit a rectangular blank are possible. A hexagon's isn't
+    square, so it can be turned 180 degrees but not 90, nor the 60 of "rotate".
     """
-    if d.mode == "two":
-        return not same_slots(d.top, move(d.back, MIRROR))
-    return d.mode == "rotate" and d.sp.blank == "hexagon"
+    if d.mode == "flip":
+        return 0
+    if d.mode == "rotate" and d.sp.blank != "hexagon":
+        return d.sp.turn
+    back = move(d.back, MIRROR)
+    for turn in (0, 180) if d.sp.blank == "hexagon" else (0, 180, 90, 270):
+        if same_slots(d.top, [affinity.rotate(p, turn, origin=(0, 0)) for p in back]):
+            return turn
+    return None
 
 
 def same_slots(a, b, gap=0.002):
@@ -960,7 +970,9 @@ def how_to_cut(d, name, files, commands, note=""):
     sp = d.sp
     x0, y0, x1, y1 = sp.outline.bounds
     wide, high = rough_blank(sp)
-    two, turned = has_back_file(d), d.mode == "rotate" and not has_back_file(d)
+    turn = wood_turn(d)
+    two, turned = turn is None, turn in (90, 270)
+    square = sp.blank == "square"      # its own outline cuts the blank to size
     lines = ["# How to cut %s" % name, "",
              "## Make this design again", "", "```"] + [wrapped(c) for c in commands] + ["```", ""]
     if note:
@@ -980,22 +992,30 @@ def how_to_cut(d, name, files, commands, note=""):
               % (sp.cutter, sp.slot, sp.clearance / 2),
               "- **Slot depth:** %.4g in from each side (half the thickness, plus %.4g in for uneven wood)"
               % (cut_depth(sp), EXTRA_DEPTH),
-              "- **Outline and bounding box depth:** %.4g in, right through the wood" % outline_depth(sp),
+              "- **Outline%s depth:** %.4g in, right through the wood" % ("" if square else " and bounding box", outline_depth(sp)),
               "", "## Important: the two sides only line up if", "",
               "- the blank is **perfectly rectangular%s** and **MUST be the exact size, or CUT TO THE EXACT SIZE "
-              "USING THE BOUNDING BOX**, and" % (", with all four sides equal," if turned else ""),
+              "USING THE %s**, and" % (", with all four sides equal," if turned else "",
+                                       "OUTLINE" if square else "BOUNDING BOX"),
               "- the design is **centred exactly on the blank**, for both sides.",
               "", "## Steps", ""]
     steps = ["Top: cut the slots in `%s` as pockets." % files[0],
+             "Before moving the wood, cut the outline of the trivet, right through. "
+             "The bounding box is only a guide." if square else
              "Before moving the wood, cut out the bounding box (the outer rectangle), right through. "
              "Skip this only if the blank is already the exact size.",
+             # flipping the other way is the same as a half turn, and can't be forgotten
+             "Flip the wood **top-to-bottom**, like a page of a wall calendar. Do not flip it left-to-right "
+             "or rotate it." if turn == 180 else
              "Flip the wood left-to-right, like turning a page.%s" % ("" if turned else " Do not rotate it.")]
     if turned:
-        steps += ["Turn the wood %d degrees clockwise as you look at it." % sp.turn]
+        steps += ["Turn the wood 90 degrees %s as you look at it." % ("clockwise" if turn == 90 else "counterclockwise")]
     steps += ["Find the exact centre of the blank, for example with the Shaper's probe and grid, "
               "and centre the design on it.",
-              "Back: cut the slots in `%s` as pockets%s." % (files[-1], "" if two else " again"),
-              "Cut the outline of the trivet last, once, right through. Do not cut the bounding box again."]
+              "Back: cut the slots in `%s` as pockets%s." % (files[-1], "" if two else " again") +
+              (" Do not cut the outline again." if square else "")]
+    if not square:
+        steps += ["Cut the outline of the trivet last, once, right through. Do not cut the bounding box again."]
     lines += ["%d. %s" % (i, step) for i, step in enumerate(steps, 1)]
     return "\n".join(lines) + "\n"
 
@@ -1083,14 +1103,15 @@ def write_pdf(path, text, picture):
 
 def save(d, folder, name, info, commands, note):
     folder.mkdir(parents=True)
-    if has_back_file(d):
+    turn = wood_turn(d)
+    if turn is None:
         files = [name + "_top.svg", name + "_back.svg"]
         write_svg(folder / files[1], d.sp, move(d.back, MIRROR), name + " back")
     else:
         files = [name + ".svg"]
     write_svg(folder / files[0], d.sp, d.top, name)
-    label = ("two files" if has_back_file(d) else
-             "one file, flip" if d.mode != "rotate" else "one file, flip and turn %d°" % d.sp.turn)
+    label = {None: "two files", 0: "one file, flip", 90: "one file, flip and turn 90°",
+             180: "one file, flip top to bottom", 270: "one file, flip and turn 90° counterclockwise"}[turn]
     preview(d, folder / (name + "_preview.png"), "%s  (%s)" % (name, label))
     tilt_view(d.sp, d.top, d.back, 640, clear=True).save(folder / (name + "_3d.png"))
     steps = how_to_cut(d, name, files, commands, note)
@@ -1310,7 +1331,7 @@ def main(argv=None):
     ap.add_argument("--blank", default=DEFAULTS["blank"], choices=["random", "square", "circle", "hexagon"])
     ap.add_argument("--mode", default=DEFAULTS["mode"], choices=["auto", "flip", "rotate", "two"],
                     help="flip: same file on both sides; rotate: same file, wood also turned "
-                         "(on hexagons, a turned back file instead); two: separate back file, unless it would match the top")
+                         "(on hexagons, a turned back file instead); two: separate back file, unless the top one can be used")
     ap.add_argument("--size", type=length, default=DEFAULTS["size"], help="diameter, side, or across flats (default 7)")
     ap.add_argument("--cutter", type=length, default=DEFAULTS["cutter"], help="cutter diameter (default 0.25)")
     ap.add_argument("--clearance", type=length, default=DEFAULTS["clearance"], help="slot width beyond the cutter (default 0.03)")

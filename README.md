@@ -46,9 +46,11 @@ The same command always gives the same design, because `--seed` defaults to
 83705. Use another number for a different design, or `--seed random` for a new
 one every run.
 
-Hexagons are never turned, only flipped: when the back needs a 60 degree turn,
-it gets its own file with the turn built in. Squares and circles may need a 90
-degree turn, so start with the square blank given in `how_to_cut.md`.
+Whenever one file can cut both sides, that's all you get. `how_to_cut.md` says
+how to flip the wood for the back, which isn't the same for every design: left to
+right, left to right and then a 90 degree turn, or top to bottom. A design gets
+separate top and back files only when none of those work, and then the flip is
+always left to right. Hexagons are never turned, because their blank isn't square.
 
 Changing any other option, even `--clearance` or `--margin`, can give quite a
 different design from the same seed. To get an earlier design back exactly, use
@@ -138,12 +140,15 @@ its centre is dark, but that is part of its star pattern.
 SVGs are full size. For the Shaper Origin, the slots are marked as pockets and
 the outline as an outside cut. The slots are set to half of `--thickness` (0.5
 in) and the outline to all of it, so it is cut once, right through. Both go 0.01
-in deeper than that, in case the wood is a little thick. The
-rectangle around the design is the bounding box: another outside cut, right
-through, that cuts the blank to its exact size. Cut it with the top, before
-flipping the wood, so that the blank's centre can be found exactly for the back.
-Skip it only if the blank is already the exact size. Other CAM software ignores
-these settings, so set the depths there.
+in deeper than that, in case the wood is a little thick.
+
+The rectangle around the design is the bounding box, the exact size of the
+blank. On circles and hexagons it's another outside cut, right through. Cut it
+with the top, before flipping the wood, so that the blank's centre can be found
+exactly for the back. Skip it only if the blank is already the exact size. On
+squares it's only a guide, because the trivet's own outline does the same job:
+cut the outline with the top instead. Other CAM software ignores these settings,
+so set the depths there.
 
 ## License
 

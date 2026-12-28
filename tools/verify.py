@@ -3,8 +3,8 @@
 
     python3 tools/verify.py gallery designs
 
-Reads only the SVG and details.json files, simulates flipping (and turning) the
-wood, and checks: closed paths, wood between slots, cutter fit, border, light
+Reads only the SVG, details.json and how_to_cut.md files, simulates flipping (and
+turning) the wood the way how_to_cut.md says, and checks: closed paths, wood between slots, cutter fit, border, light
 area, that both ends of every slot show completely through, and the Shaper
 Origin settings.
 Needs: numpy, shapely, svgelements.
@@ -31,9 +31,10 @@ def settings_trouble(path, info):
     root = ElementTree.parse(path).getroot()
     paths = list(root.iter("{http://www.w3.org/2000/svg}path"))
     kinds = [p.get(SHAPER + "cutType") for p in paths]
-    if kinds != ["outside"] + ["pocket"] * (len(paths) - 2) + ["outside"]:
+    box = "guide" if "_square_" in os.path.basename(path) else "outside"
+    if kinds != ["outside"] + ["pocket"] * (len(paths) - 2) + [box]:
         return "old or wrong cut types"
-    for p in paths:     # the outline and the bounding box go right through
+    for p in paths[:-1] if box == "guide" else paths:     # the outline and the bounding box go right through
         deep = info["thickness"] / (2 if p.get(SHAPER + "cutType") == "pocket" else 1) + 0.01
         depth, tool = p.get(SHAPER + "cutDepth"), p.get(SHAPER + "toolDia")
         if not depth.endswith("mm") or abs(float(depth[:-2]) / 25.4 - deep) > 1e-4:
@@ -92,14 +93,20 @@ def check(folder):
     _, back, back_ends, _ = load(back_file, slot / 2)
 
     # wood point -> flip left/right -> turn clockwise (y is down) -> file point.
-    # With a separate back file the wood is never turned.
-    turn = (60 if "hexagon" in name else 90) if info["mode"] == "rotate" and not two else 0
+    # Flipping top to bottom is the same as flipping left to right and turning 180.
+    with open(os.path.join(folder, "how_to_cut.md")) as f:
+        steps = f.read().split("## Steps")[1]
+    turn = (180 if "**top-to-bottom**" in steps else 90 if "90 degrees clockwise" in steps else
+            270 if "90 degrees counterclockwise" in steps else 0)
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     inv = np.linalg.inv(np.array([[c, -s], [s, c]]) @ np.array([[-1, 0], [0, 1]]))
     seen = [affinity.affine_transform(p, (inv[0, 0], inv[0, 1], inv[1, 0], inv[1, 1], 0, 0)) for p in back]
     t, b = unary_union(top), unary_union(seen)
 
+    named = [os.path.basename(f) for f in ((top_file, back_file) if two else (top_file,))]
     bad = [w for w in (settings_trouble(f, info) for f in sorted({top_file, back_file})) if w]
+    if any("`%s`" % n not in steps for n in named) or (two and turn) or (turn % 180 and "hexagon" in name):
+        bad.append("steps do not suit the files")
     web = min(p.distance(q) for face in (top, back) for i, p in enumerate(face) for q in face[i + 1:])
     if web < cutter - 1e-4:
         bad.append("wood between slots is only %.4f" % web)

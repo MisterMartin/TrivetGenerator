@@ -101,10 +101,27 @@ in `designs/`:
 If the way `trivet.py` generates designs changes, these commands may give
 different results. The SVGs in `gallery/` stay as they are.
 
+## Cutting several designs from one board
+
+    python3 combine.py "designs/4 inchers"                 # every design in a folder
+    python3 combine.py designs/A designs/B designs/B       # these, left to right; repeats allowed
+    python3 combine.py "designs/4 inchers" --name gifts    # choose the name
+
+This lays finished designs out in a row and saves the result in `rows/`: an SVG
+for the top of the board, one for the back, a picture of both sides and the
+cutting steps (`how_to_cut.pdf`). Cut the top, flip the board end for end over
+two 1/4 in dowels, then cut the back. The back file already has the designs in
+reverse order, each turned the right way.
+
+- All the designs must use the same cutter, 1/4 in or smaller, and the same wood thickness.
+- The gap between designs is twice the cutter, so no wood is left between them.
+- The two dowel holes are 0.255 in across. They go through the wood and 1/4 in into a scrap board underneath, which must not move between the two sides.
+- The trivets are cut out last, from the back. Their own bounding boxes aren't used.
+
 ## Checking designs
 
     python3 -m pip install svgelements
-    python3 tools/verify.py gallery designs
+    python3 tools/verify.py gallery designs rows
 
 This re-reads the exported files, simulates flipping the wood, and reports any
 design that breaks a rule.

@@ -8,6 +8,8 @@ images and cutting steps. `README.md` covers usage and options.
 ## Layout
 
 - `trivet.py`: the whole program. Needs numpy, shapely 2, pillow, and reportlab for the PDF (`requirements.txt`).
+- `combine.py`: lays finished designs out in a row, cut from one board. Works from their saved files, not by making them again.
+- `rows/`: its default output, ignored by git. The user's own; don't delete without asking.
 - `gallery/`: twelve chosen designs, `gallery.png` and `trivet_gallery.pdf`. Tracked in git.
 - `designs/`: default output, ignored by git. The user's own trial designs land here; don't delete them without asking.
 - `svg-samples/`, `images/`: the user's original designs and photos of the finished pieces.
@@ -51,6 +53,7 @@ searches up to five times longer if none pass.
 - `how_to_cut.md` is Markdown and must print on one page (the user's request), so its picture (`NAME_3d.png`) sits beside the lists. `write_pdf()` turns it into `how_to_cut.pdf`; it understands only the Markdown that `how_to_cut()` writes, so change both together, and it is skipped with a message if reportlab is missing. The user runs Python 3.13 in `~/python3.13`; test with it and 3.8. It starts with the command that makes the design again (`commands_for()`; two commands for an adjusted design, and defaults are left out, so changing `DEFAULTS` breaks saved commands), then the rectangular blank: the finished size rounded up to 1/8 in, so 7 in high by default for every shape. The user wants no spare wood at the edges. The user nearly always cuts the box out with the top, then finds the centre of the flipped piece with the Shaper's probe and grid. Alignment depends on a perfectly rectangular blank with the design centred on it, so both must stay prominent in the steps.
 - Hexagon size is across the flats, with points at left and right.
 - The Shaper Origin attributes (`shaper:cutType`, `cutDepth` in mm, `cutOffset`, `toolDia`) copy what Shaper Studio exports. By the user's choice the slots are `pocket` cuts, the bounding box (`rough_blank()`, which is also the SVG's size; always the last path) is an `outside` cut on circles and hexagons and a `guide` on squares, where the outline is cut with the top instead of last, and `cutDepth` is half the thickness for slots and all of it for the outline and the box (each cut once, right through), each plus 0.01 in (`EXTRA_DEPTH`) for uneven wood; `toolDia` is the design's cutter. The user's hexagon samples use an older form (`pathType`, depth in metres). Studio defaulted to a 1/8 in cutter when `toolDia` was missing.
+- `combine.py` (all by the user's choice unless noted): the gap between outlines is exactly 2 x cutter; the board is flipped end for end; 0.255 in holes at both ends fit 1/4 in dowels and go 1/4 in into a scrap board; all designs share one cutter. Not the user's request but needed: same thickness, cutter at most 1/4 in, and every outline cut last from the back, squares too, or the pieces would come loose before the flip. The board can't turn per design, so the back file holds each design already turned the opposite way. It reads the flip from the steps in each `how_to_cut.md`, so changing that wording means changing `wood_turn()` in `combine.py` and `read_faces()` in `tools/verify.py`. It parses only the path commands `path_data()` writes.
 - Slot outlines are exported as lines and true arcs within 0.0008 in.
 - Same seed and options give the same design. `--seed` defaults to 83705 (`SEED`) by the user's choice; `--seed random` picks one. Changing a pattern, the limits, the score or the order of random calls breaks the commands listed in `README.md` and the PDF. The SVGs in `gallery/` are the lasting copies. If results change, rerun the commands and update both documents.
 
@@ -65,7 +68,7 @@ searches up to five times longer if none pass.
 ## After changing the generator
 
 1. Make designs in a temporary folder, covering every pattern, all three modes and blanks, and other cutters (1/8, 6mm, 3/8).
-2. Run `python3 tools/verify.py FOLDER`. Everything should be OK.
+2. Run `python3 tools/verify.py FOLDER`. Everything should be OK. Also combine some of them with `combine.py` and check that folder.
 3. Look at the preview images. Passing the checks does not mean it looks good.
 
 A candidate takes roughly 0.2 s and a design about 10 s, so run patterns in

@@ -1,4 +1,5 @@
 /designs/
+/rows/
 .DS_Store
 # Google Drive folder icons: "Icon" plus an invisible carriage return
 Icon[[:cntrl:]]

@@ -754,22 +754,30 @@ def outline_depth(sp):
     return sp.thickness + EXTRA_DEPTH
 
 
+def shaper_cut(kind, depth, cutter):
+    """Shaper Origin settings for one path, written the way Shaper Studio exports them."""
+    return ('shaper:cutType="%s" shaper:cutDepth="%.4fmm" shaper:cutOffset="0in" shaper:toolDia="%.6gin"'
+            % (kind, depth * 25.4, cutter))
+
+
+def svg_file(path, w, h, title, rows):
+    Path(path).write_text("\n".join([
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        'xmlns:shaper="http://www.shapertools.com/namespaces/shaper" version="1.1" '
+        'width="%.4fin" height="%.4fin" viewBox="0 0 %.4f %.4f">' % (w, h, w * UNITS, h * UNITS),
+        "<title>%s</title>" % title] + rows + ["</svg>", ""]))
+
+
 def write_svg(path, sp, polys, title):
     """The outline, the slots as pockets, and the bounding box (the exact blank)."""
     w, h = rough_blank(sp)
-    # Shaper Origin settings, written the way Shaper Studio exports them. The
-    # colours mean the same: black outside, grey pocket, blue guide. The
-    # bounding box is an outside cut too, but isn't filled, because it would hide
-    # the outline. On a square the outline does its job, so there it's a guide.
+    # The colours mean the same as the cut types: black outside, grey pocket, blue
+    # guide. The bounding box is an outside cut too, but isn't filled, because it
+    # would hide the outline. On a square the outline does its job, so there it's a guide.
     def cut(kind, depth):
-        return ('shaper:cutType="%s" shaper:cutDepth="%.4fmm" shaper:cutOffset="0in" shaper:toolDia="%.6gin"'
-                % (kind, depth * 25.4, sp.cutter))
-    rows = ['<?xml version="1.0" encoding="UTF-8"?>',
-            '<svg xmlns="http://www.w3.org/2000/svg" '
-            'xmlns:shaper="http://www.shapertools.com/namespaces/shaper" version="1.1" '
-            'width="%.4fin" height="%.4fin" viewBox="0 0 %.4f %.4f">' % (w, h, w * UNITS, h * UNITS),
-            "<title>%s</title>" % title,
-            '<g id="outline"><path %s fill="#000000" d="%s"/></g>'
+        return shaper_cut(kind, depth, sp.cutter)
+    rows = ['<g id="outline"><path %s fill="#000000" d="%s"/></g>'
             % (cut("outside", outline_depth(sp)), path_data(sp.outline, w, h)),
             '<g id="slots" fill="#7F7F7F">']
     rows += ['<path %s d="%s"/>' % (cut("pocket", cut_depth(sp)), path_data(p, w, h))
@@ -779,9 +787,8 @@ def write_svg(path, sp, polys, title):
     rows += ["</g>",
              '<g id="blank"><path %s stroke-width="0.5" '
              'd="M0,0 L%.4f,0 L%.4f,%.4f L0,%.4f Z"/></g>'
-             % (box, w * UNITS, w * UNITS, h * UNITS, h * UNITS),
-             "</svg>", ""]
-    Path(path).write_text("\n".join(rows))
+             % (box, w * UNITS, w * UNITS, h * UNITS, h * UNITS)]
+    svg_file(path, w, h, title, rows)
 
 
 # --------------------------------------------------------------------------

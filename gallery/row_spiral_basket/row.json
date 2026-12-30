@@ -1,0 +1,22 @@
+{
+  "command": "python3 combine.py gallery/spiral_circle_83709-1 gallery/basket_square_83705-1 --name row_spiral_basket --out gallery",
+  "cutter": 0.25,
+  "thickness": 0.5,
+  "board": [
+    16.625,
+    8.0
+  ],
+  "pin_from_middle": 7.87750063322639,
+  "designs": [
+    {
+      "folder": "gallery/spiral_circle_83709-1",
+      "x": -3.75,
+      "turn": null
+    },
+    {
+      "folder": "gallery/basket_square_83705-1",
+      "x": 3.7500006332263895,
+      "turn": 90
+    }
+  ]
+}

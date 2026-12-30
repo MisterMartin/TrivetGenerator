@@ -10,7 +10,7 @@ images and cutting steps. `README.md` covers usage and options.
 - `trivet.py`: the whole program. Needs numpy, shapely 2, pillow, and reportlab for the PDF (`requirements.txt`).
 - `combine.py`: lays finished designs out in a row, cut from one board. Works from their saved files, not by making them again.
 - `rows/`: its default output, ignored by git. The user's own; don't delete without asking.
-- `gallery/`: twelve chosen designs, `gallery.png`, `trivet_gallery.pdf` and a `README.md` with the commands that recreate them. Tracked in git.
+- `gallery/`: twelve chosen designs, `gallery.png`, `trivet_gallery.pdf` and a `README.md` with the commands that recreate them. Also `row_spiral_basket/`, an example made by `combine.py` from two of them; make it again, then the PDF (its last page), if they or `combine.py` change. Tracked in git.
 - `designs/`: default output, ignored by git. The user's own trial designs land here; don't delete them without asking.
 - `svg-samples/`, `images/`: the user's original designs and photos of the finished pieces.
 - `tools/verify.py`: independent check of exported files. Also needs svgelements.

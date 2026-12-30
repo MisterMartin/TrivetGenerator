@@ -117,6 +117,8 @@ cutting steps (`how_to_cut.pdf`). Cut the top, flip the board end for end over
 two 1/4 in guide pins, tape it down, take the pins out, then cut the back. The
 back file already has the designs in reverse order, each turned the right way.
 
+See [an example](gallery/README.md#two-designs-from-one-board) in the gallery.
+
 - All the designs must use the same cutter, 1/4 in or smaller, and the same wood thickness.
 - The gap between designs is twice the cutter, so no wood is left between them.
 - Any 1/4 in pins will do, such as the shanks of two cutters. They only line the board up; the tape holds it during cutting.

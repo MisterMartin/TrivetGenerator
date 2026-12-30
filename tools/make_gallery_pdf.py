@@ -4,7 +4,7 @@
     python3 tools/make_gallery_pdf.py [output.pdf]
 
 The design notes (NOTE) and commands (CMD) are written for the twelve designs in
-gallery/; update both if the gallery changes. Look at the pages after building.
+gallery/; update both if the gallery changes. The last page shows ROW, made by combine.py. Look at the pages after building.
 Needs: pillow, reportlab (below 3.7 on Python 3.8).
 """
 import hashlib
@@ -18,6 +18,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Paragraph
 from reportlab.lib.styles import ParagraphStyle
 G='gallery'; W,H=letter; M=43
+ROW='row_spiral_basket'
 NOTE={
 'bars_square_83705-1':'Straight parallel slots. Flipping the wood reverses their slant, so the two faces cross in an even diamond lattice.',
 'basket_square_83705-1':'Nine blocks of three short slots, alternating direction like woven cane. Each block lights up as a three-by-three grid.',
@@ -39,7 +40,7 @@ def pic(c,im,x,y,w):
     h=w*im.height/im.width; c.drawImage(ImageReader(b),x,y-h,w,h); return y-h
 def frac(m): return '%.3f in'%m
 ds=sorted(glob.glob(G+'/*/details.json')); assert len(ds)==12
-out=sys.argv[1] if len(sys.argv)>1 else G+'/trivet_gallery.pdf'; c=canvas.Canvas(out,pagesize=letter); c.setTitle('Trivet gallery'); n=len(ds)+2
+out=sys.argv[1] if len(sys.argv)>1 else G+'/trivet_gallery.pdf'; c=canvas.Canvas(out,pagesize=letter); c.setTitle('Trivet gallery'); n=len(ds)+3
 def foot(i):
     c.setFont('Helvetica',8); c.setFillColor('#777777'); c.drawRightString(W-M,24,'%d of %d'%(i,n))
 CMD={os.path.basename(os.path.dirname(d)):None for d in ds}
@@ -99,7 +100,8 @@ for i,d in enumerate(ds):
     yb=pic(c,a.crop((24,98,664,738)),x,yy,cw); yb=pic(c,a.crop((688,98,1328,738)),x,yb-2,cw)
     k,b,_=nm.split('_'); c.setFont('Helvetica',8.5); c.setFillColor('#333333'); c.drawString(x,yb-11,'%s, %s (page %d)'%(k.capitalize(),b,i+3))
     c.linkAbsolute('',nm,(x,yb-14,x+cw,yy))
-assert yb-14>36,yb
+y=para(c,'<a href="#%s" color="#1a5fb4">Two designs from one board (page %d)</a>'%(ROW,n),st(10),M,yb-26,FW)
+assert y>36,y
 foot(2); c.showPage()
 for i,d in enumerate(ds):
     j=json.load(open(d)); m=j['measurements']; nm=os.path.basename(os.path.dirname(d)); k,b,_=nm.split('_')
@@ -124,4 +126,20 @@ for i,d in enumerate(ds):
     y=para(c,'<b>Command</b>',st(9),M,min(y1,y2)-6,FW); y=code(c,CMD[nm],M,y-3,FW)
     assert y>38,(nm,y)
     foot(i+3); c.showPage()
+# the row of two designs
+j=json.load(open(G+'/%s/row.json'%ROW)); names=[os.path.basename(d['folder']) for d in j['designs']]
+c.bookmarkPage(ROW); c.addOutlineEntry('Two designs from one board',ROW)
+w=460; y=pic(c,Image.open(G+'/%s/%s_preview.png'%(ROW,ROW)),(W-w)/2,H-22,w)
+y=para(c,'Two designs from one board',st(14,'#222222',True),M,y-10,FW)
+y=para(c,'combine.py lays finished designs out in a row, to cut them from one board in one setup. This one holds %s. The back file has them in reverse order, each already turned the right way.'
+  %' and '.join('<a href="#%s" color="#1a5fb4">%s</a>'%(k,k) for k in names),st(10),M,y-3,FW)-8
+half=(FW-20)/2
+y1=para(c,'<b>Cutting</b><br/>Cut the two pin holes and the slots with <b>%s_top.svg</b>. Flip the board end for end over two 1/4 in guide pins, such as cutter shanks, tape it down and take the pins out. '
+  'Then cut the slots with <b>%s_back.svg</b>, and the outlines last. See how_to_cut.pdf in the same folder for the full steps.'%(ROW,ROW),st(9),M,y,half)
+y2=para(c,'<b>Sizes</b><br/>Board at least %g x %g in, %g in thick, on a scrap board of the same size<br/>%g in cutter for everything<br/>Slots %.4g in deep from each side'
+  %(j['board'][0],j['board'][1],j['thickness'],j['cutter'],j['thickness']/2+0.01),st(9),M+half+20,y,half)
+y=para(c,'<b>Command</b>',st(9),M,min(y1,y2)-6,FW)
+y=code(c,'python3 combine.py %s \\\n    %s --name %s'%(j['designs'][0]['folder'],j['designs'][1]['folder'],ROW),M,y-3,FW)
+assert y>38,y
+foot(n); c.showPage()
 c.save(); print(os.path.getsize(out)//1024,'KB')

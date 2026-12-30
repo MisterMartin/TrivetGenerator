@@ -24,3 +24,14 @@ the designs in `designs/`:
 
 If the way `trivet.py` generates designs changes, these commands may give
 different results. The SVGs in this folder stay as they are.
+
+## Two designs from one board
+
+[![The spiral and the basket side by side on one board, top and back](row_spiral_basket/row_spiral_basket_preview.png)](row_spiral_basket/)
+
+[row_spiral_basket](row_spiral_basket/) holds `spiral_circle_83709-1` and
+`basket_square_83705-1`, laid out by `combine.py` to be cut from one board. The
+[cutting steps](row_spiral_basket/how_to_cut.md) include the board size and how to
+flip it. To make it again, in `rows/`:
+
+    python3 combine.py gallery/spiral_circle_83709-1 gallery/basket_square_83705-1 --name row_spiral_basket

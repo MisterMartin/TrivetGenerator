@@ -235,11 +235,21 @@ def preview(path, designs, pin, board, name):
     im.resize((im.width // ss, im.height // ss), Image.LANCZOS).save(path)
 
 
+def wrapped(command, width=76):
+    """Split a long command between its arguments, so that it prints at a readable size."""
+    lines = [""]
+    for part in re.findall(r"(?:'[^']*'|\S)+", command):
+        if lines[-1].strip() and len(lines[-1]) + 1 + len(part) > width:
+            lines.append("   ")
+        lines[-1] += (" " if lines[-1] else "") + part
+    return " \\\n".join(lines)
+
+
 def how_to_cut(designs, name, board, command):
     d = designs[0]
     deep, deepest = trivet.outline_depth(d), hole_depth(d)
     names = ["`%s`" % x.name for x in designs]
-    lines = ["# How to cut %s" % name, "", "## Make this row again", "", "```", trivet.wrapped(command), "```", "",
+    lines = ["# How to cut %s" % name, "", "## Make this row again", "", "```", wrapped(command), "```", "",
              "## Files", "",
              "- Top: `%s_top.svg`" % name,
              "- Back: `%s_back.svg` (already in reverse order, with every design turned the right way)" % name,

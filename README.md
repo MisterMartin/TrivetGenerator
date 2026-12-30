@@ -28,13 +28,33 @@ Cutting instructions are generated in PDF and markdown.
     python3 trivet.py --list                          # describe the patterns
     python3 trivet.py --help                          # every option
 
-Options for the layout and the output folder:
+### Options
+
+Lengths are in inches unless they end in `mm`: `0.25`, `1/4` and `6mm` all work.
 
 | Option | What it sets | Default |
 |---|---|---|
-| `--out` | Folder to save designs in; created if needed | `designs` |
-| `--margin` | Least uncut border around the edge | 0.3 in |
+| `--pattern` | `bars`, `basket`, `boxes`, `chevron`, `cube`, `flow`, `hexspiral`, `pinwheel`, `ripple`, `spiral`, `waves`, `zigzag` or `random`. `--list` describes them | `random` |
+| `--blank` | Shape of the trivet: `square`, `circle`, `hexagon` or `random` | `random` |
+| `--mode` | How the back relates to the top: `flip` (same slots, wood flipped), `rotate` (same slots, wood flipped and turned), `two` (different slots) or `auto` (any that suit the pattern) | `auto` |
+| `--size` | Diameter, side, or distance across a hexagon's flats | 7 in |
+| `--cutter` | Cutter diameter | 1/4 in |
+| `--clearance` | How much wider than the cutter the slots are | 0.03 in |
 | `--web` | Least wood between slots; can't be less than the cutter diameter | the cutter diameter |
+| `--margin` | Least uncut border around the edge | 0.3 in |
+| `--thickness` | Wood thickness, which sets the cutting depths | 0.5 in |
+| `--count` | Number of designs to make | 1 |
+| `--tries` | Candidates considered for each design. More is slower but better balanced | 40 |
+| `--seed` | A whole number that picks the design, or `random` for a new one every run | 83705 |
+| `--out` | Folder to save designs in; created if needed | `designs` |
+| `--details FILE` | Makes an earlier design again from its `details.json` | |
+| `--adjust FILE` | Changes the clearance, margin or cutter of an earlier design | |
+| `--list` | Describes the patterns and exits | |
+| `--help` | Shows every option and exits | |
+
+`--details` and `--adjust` are explained under [Repeating or changing a design](#repeating-or-changing-a-design).
+
+### What you get
 
 Each design gets its own folder in `designs/`, or in the `--out` folder:
 
@@ -48,15 +68,17 @@ Each design gets its own folder in `designs/`, or in the `--out` folder:
 | `how_to_cut.pdf` | The same on one letter page, for printing |
 | `details.json` | Settings and measurements |
 
-The same command always gives the same design, because `--seed` defaults to
-83705. Use another number for a different design, or `--seed random` for a new
-one every run.
-
 Whenever one file can cut both sides, that's all you get. `how_to_cut.md` says
 how to flip the wood for the back, which isn't the same for every design: left to
 right, left to right and then a 90 degree turn, or top to bottom. A design gets
 separate top and back files only when none of those work, and then the flip is
 always left to right. Hexagons are never turned, because their blank isn't square.
+
+### Repeating or changing a design
+
+The same command always gives the same design, because `--seed` defaults to
+83705. Use another number for a different design, or `--seed random` for a new
+one every run.
 
 Changing any other option, even `--clearance` or `--margin`, can give quite a
 different design from the same seed. To get an earlier design back exactly, use
@@ -80,28 +102,8 @@ and `--adjust` too.
 
 ## Gallery
 
-`gallery/` holds twelve finished designs. See them all in
-[gallery.png](gallery/gallery.png), or with notes in
-[trivet_gallery.pdf](gallery/trivet_gallery.pdf). These commands recreate them
-in `designs/`:
-
-| Design | Command |
-|---|---|
-| [bars_square_83705-1](gallery/bars_square_83705-1/bars_square_83705-1_preview.png) | `python3 trivet.py --pattern bars --seed 83705 --tries 30` |
-| [basket_square_83705-1](gallery/basket_square_83705-1/basket_square_83705-1_preview.png) | `python3 trivet.py --pattern basket --seed 83705 --tries 30` |
-| [boxes_hexagon_83705-1](gallery/boxes_hexagon_83705-1/boxes_hexagon_83705-1_preview.png) | `python3 trivet.py --pattern boxes --seed 83705 --tries 30` |
-| [chevron_circle_83705-1](gallery/chevron_circle_83705-1/chevron_circle_83705-1_preview.png) | `python3 trivet.py --pattern chevron --seed 83705 --tries 30` |
-| [cube_circle_83705-1](gallery/cube_circle_83705-1/cube_circle_83705-1_preview.png) | `python3 trivet.py --pattern cube --seed 83705 --tries 30` |
-| [flow_circle_83705-1](gallery/flow_circle_83705-1/flow_circle_83705-1_preview.png) | `python3 trivet.py --pattern flow --seed 83705 --tries 30` |
-| [pinwheel_circle_83705-1](gallery/pinwheel_circle_83705-1/pinwheel_circle_83705-1_preview.png) | `python3 trivet.py --pattern pinwheel --seed 83705 --tries 30` |
-| [pinwheel_circle_83706-1](gallery/pinwheel_circle_83706-1/pinwheel_circle_83706-1_preview.png) | `python3 trivet.py --seed 83706 --tries 30` |
-| [ripple_square_83705-1](gallery/ripple_square_83705-1/ripple_square_83705-1_preview.png) | `python3 trivet.py --pattern ripple --seed 83705 --tries 30` |
-| [spiral_circle_83709-1](gallery/spiral_circle_83709-1/spiral_circle_83709-1_preview.png) | `python3 trivet.py --pattern spiral --blank circle --seed 83709 --tries 40` |
-| [waves_hexagon_83705-1](gallery/waves_hexagon_83705-1/waves_hexagon_83705-1_preview.png) | `python3 trivet.py --pattern waves --seed 83705 --tries 30` |
-| [zigzag_circle_83705-1](gallery/zigzag_circle_83705-1/zigzag_circle_83705-1_preview.png) | `python3 trivet.py --pattern zigzag --seed 83705 --tries 30` |
-
-If the way `trivet.py` generates designs changes, these commands may give
-different results. The SVGs in `gallery/` stay as they are.
+[gallery/](gallery/README.md) holds twelve finished designs, with pictures and the
+commands that recreate them.
 
 ## Cutting several designs from one board
 

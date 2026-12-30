@@ -10,7 +10,7 @@ images and cutting steps. `README.md` covers usage and options.
 - `trivet.py`: the whole program. Needs numpy, shapely 2, pillow, and reportlab for the PDF (`requirements.txt`).
 - `combine.py`: lays finished designs out in a row, cut from one board. Works from their saved files, not by making them again.
 - `rows/`: its default output, ignored by git. The user's own; don't delete without asking.
-- `gallery/`: twelve chosen designs, `gallery.png` and `trivet_gallery.pdf`. Tracked in git.
+- `gallery/`: twelve chosen designs, `gallery.png`, `trivet_gallery.pdf` and a `README.md` with the commands that recreate them. Tracked in git.
 - `designs/`: default output, ignored by git. The user's own trial designs land here; don't delete them without asking.
 - `svg-samples/`, `images/`: the user's original designs and photos of the finished pieces.
 - `tools/verify.py`: independent check of exported files. Also needs svgelements.
@@ -55,7 +55,7 @@ searches up to five times longer if none pass.
 - The Shaper Origin attributes (`shaper:cutType`, `cutDepth` in mm, `cutOffset`, `toolDia`) copy what Shaper Studio exports. By the user's choice the slots are `pocket` cuts, the bounding box (`rough_blank()`, which is also the SVG's size; always the last path) is an `outside` cut on circles and hexagons and a `guide` on squares, where the outline is cut with the top instead of last, and `cutDepth` is half the thickness for slots and all of it for the outline and the box (each cut once, right through), each plus 0.01 in (`EXTRA_DEPTH`) for uneven wood; `toolDia` is the design's cutter. The user's hexagon samples use an older form (`pathType`, depth in metres). Studio defaulted to a 1/8 in cutter when `toolDia` was missing.
 - `combine.py` (all by the user's choice unless noted): the gap between outlines is exactly 2 x cutter; the board is flipped end for end; 0.255 in holes at both ends fit 1/4 in dowels and go 1/4 in into a scrap board; all designs share one cutter. Not the user's request but needed: same thickness, cutter at most 1/4 in, and every outline cut last from the back, squares too, or the pieces would come loose before the flip. The board can't turn per design, so the back file holds each design already turned the opposite way. It reads the flip from the steps in each `how_to_cut.md`, so changing that wording means changing `wood_turn()` in `combine.py` and `read_faces()` in `tools/verify.py`. It parses only the path commands `path_data()` writes.
 - Slot outlines are exported as lines and true arcs within 0.0008 in.
-- Same seed and options give the same design. `--seed` defaults to 83705 (`SEED`) by the user's choice; `--seed random` picks one. Changing a pattern, the limits, the score or the order of random calls breaks the commands listed in `README.md` and the PDF. The SVGs in `gallery/` are the lasting copies. If results change, rerun the commands and update both documents.
+- Same seed and options give the same design. `--seed` defaults to 83705 (`SEED`) by the user's choice; `--seed random` picks one. Changing a pattern, the limits, the score or the order of random calls breaks the commands listed in `gallery/README.md` and the PDF. The SVGs in `gallery/` are the lasting copies. If results change, rerun the commands and update both documents.
 
 ## Background to the numbers
 

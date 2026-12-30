@@ -24,8 +24,8 @@ from shapely.ops import unary_union
 import trivet
 from trivet import UNITS, shaper_cut
 
-PIN = 0.25           # dowel diameter
-HOLE = 0.255         # hole diameter: a snug fit on the dowel
+PIN = 0.25           # guide pin diameter; the shank of a 1/4 in cutter works
+HOLE = 0.255         # hole diameter: a snug fit on the pin
 INTO_BASE = 0.25     # how far the holes go into the scrap board underneath
 HOLE_TO_END = 0.25   # least wood beyond a hole
 GUIDE = 'shaper:cutType="guide" fill="none" stroke="#0068FF" stroke-width="0.5"'
@@ -261,7 +261,7 @@ def how_to_cut(designs, name, board, command):
              "- **Board:** at least %g in wide x %g in high x %g in thick, with a scrap board of the same size under it"
              % (board[0], board[1], d.thickness),
              "- **Cutter:** %.4g in, for everything. It must reach %.4g in deep for the pin holes." % (d.cutter, deepest),
-             "- **Pin holes:** %.4g in across, for two %.4g in dowels. %.4g in deep: through the wood and %.4g in into the scrap board."
+             "- **Pin holes:** %.4g in across, for two %.4g in guide pins, such as the shanks of two cutters. %.4g in deep: through the wood and %.4g in into the scrap board."
              % (HOLE, PIN, deepest, INTO_BASE),
              "- **Slot depth:** %.4g in from each side" % trivet.cut_depth(d),
              "- **Outline depth:** %.4g in, right through the wood" % deep,
@@ -273,12 +273,13 @@ def how_to_cut(designs, name, board, command):
              "because nothing is cut free yet.",
              "Place `%s_top.svg` on the wood and note its position. The blue rectangle is the smallest board that works." % name,
              "Top: cut the two pin holes, then the slots as pockets. Don't cut any trivets out yet.",
-             "Lift the wood, leaving the scrap board where it is. Clean off the chips and put two dowels in the scrap board's holes. "
-             "Keep them no higher than the wood, so the router can pass over.",
-             "Flip the wood **end for end**, left to right like turning a page, and press it down over the dowels. "
+             "Lift the wood, leaving the scrap board where it is. Clean off the chips and put the two guide pins in the scrap board's holes. "
+             "They should stick up above the wood, so that you can pull them out later.",
+             "Flip the wood **end for end**, left to right like turning a page, and press it down over the pins. "
              "This time tape it down **securely, with fresh tape under every trivet**, because the trivets will be cut free "
              "of the surrounding wood.",
-             "Place `%s_back.svg` at the position you noted. Check that its two blue circles are exactly on the dowels." % name,
+             "**Take both pins out** before cutting. The tape holds the wood from here on.",
+             "Place `%s_back.svg` at the position you noted. Check that its two blue circles are exactly on the pin holes." % name,
              "Back: cut all the slots as pockets.",
              "Cut the trivet outlines last, right through."]
     lines += ["%d. %s" % (i, s) for i, s in enumerate(steps, 1)]

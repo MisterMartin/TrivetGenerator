@@ -269,13 +269,15 @@ def how_to_cut(designs, name, board, command):
              "- the **scrap board and the Shaper's workspace don't move** between the two sides, and",
              "- both files are placed at **exactly the same position**. They are the same size, with the pin holes in the same places.",
              "", "## Steps", ""]
-    steps = ["Fix the scrap board to the bench and the wood on top of it, with double-sided tape under every trivet.",
+    steps = ["Fix the scrap board firmly to the bench. Tape the wood down on top of it; **moderate taping** is enough for the top cut, "
+             "because nothing is cut free yet.",
              "Place `%s_top.svg` on the wood and note its position. The blue rectangle is the smallest board that works." % name,
              "Top: cut the two pin holes, then the slots as pockets. Don't cut any trivets out yet.",
              "Lift the wood, leaving the scrap board where it is. Clean off the chips and put two dowels in the scrap board's holes. "
              "Keep them no higher than the wood, so the router can pass over.",
              "Flip the wood **end for end**, left to right like turning a page, and press it down over the dowels. "
-             "Use fresh tape under every trivet, because each one comes loose at the end.",
+             "This time tape it down **securely, with fresh tape under every trivet**, because the trivets will be cut free "
+             "of the surrounding wood.",
              "Place `%s_back.svg` at the position you noted. Check that its two blue circles are exactly on the dowels." % name,
              "Back: cut all the slots as pockets.",
              "Cut the trivet outlines last, right through."]

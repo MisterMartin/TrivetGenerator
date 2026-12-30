@@ -10,6 +10,8 @@ back, so light shows where they cross.
 
 Cutting instructions are generated in PDF and markdown.
 
+[HOW_IT_WORKS.md](HOW_IT_WORKS.md) explains how the program makes and chooses designs.
+
 ## Setup (once)
 
     python3 -m pip install -r requirements.txt

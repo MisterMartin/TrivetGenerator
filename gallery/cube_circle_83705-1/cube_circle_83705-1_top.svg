@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:shaper="http://www.shapertools.com/namespaces/shaper" version="1.1" width="7.0000in" height="7.0000in" viewBox="0 0 504.0000 504.0000">
-<title>cube_circle_83705-1</title>
+<title>cube_circle_83705-1 top</title>
 <g id="outline"><path shaper:cutType="outside" shaper:cutDepth="12.9540mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" fill="#000000" d="M215.0239,501.2725 A252.0000,252.0000 0 0 0 325.1517,10.8510 A252.0000,252.0000 0 0 0 144.2561,479.8053 A252.0000,252.0000 0 0 0 215.0239,501.2725 Z"/></g>
 <g id="slots" fill="#7F7F7F">
 <path shaper:cutType="pocket" shaper:cutDepth="6.6040mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" d="M384.2103,401.2257 L259.1276,276.1430 A10.0800,10.0800 0 0 0 243.6188,288.8708 A10.0800,10.0800 0 0 0 244.8724,290.3983 L369.9551,415.4810 A10.0800,10.0800 0 0 0 385.4639,402.7532 A10.0800,10.0800 0 0 0 384.2103,401.2257 Z"/>

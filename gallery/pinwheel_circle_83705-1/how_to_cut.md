@@ -11,7 +11,7 @@ python3 trivet.py --pattern pinwheel --seed 83705 --tries 30
 ## Files
 
 - Top: `pinwheel_circle_83705-1_top.svg`
-- Back: `pinwheel_circle_83705-1_back.svg` (already mirrored)
+- Back: `pinwheel_circle_83705-1_back.svg` (already turned or mirrored to suit the flip)
 
 ## Sizes
 
@@ -30,7 +30,7 @@ python3 trivet.py --pattern pinwheel --seed 83705 --tries 30
 
 1. Top: cut the slots in `pinwheel_circle_83705-1_top.svg` as pockets.
 2. Before moving the wood, cut out the bounding box (the outer rectangle), right through. Skip this only if the blank is already the exact size.
-3. Flip the wood left-to-right, like turning a page. Do not rotate it.
+3. Flip the wood **left-to-right**, like turning a page. Do not rotate it.
 4. Find the exact centre of the blank, for example with the Shaper's probe and grid, and centre the design on it.
 5. Back: cut the slots in `pinwheel_circle_83705-1_back.svg` as pockets.
 6. Cut the outline of the trivet last, once, right through. Do not cut the bounding box again.

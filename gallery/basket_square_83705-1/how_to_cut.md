@@ -10,7 +10,8 @@ python3 trivet.py --pattern basket --seed 83705 --tries 30
 
 ## Files
 
-- Top and back: `basket_square_83705-1.svg`
+- Top: `basket_square_83705-1_top.svg`
+- Back: `basket_square_83705-1_back.svg` (already turned or mirrored to suit the flip)
 
 ## Sizes
 
@@ -22,14 +23,13 @@ python3 trivet.py --pattern basket --seed 83705 --tries 30
 
 ## Important: the two sides only line up if
 
-- the blank is **perfectly rectangular, with all four sides equal,** and **MUST be the exact size, or CUT TO THE EXACT SIZE USING THE OUTLINE**, and
+- the blank is **perfectly rectangular** and **MUST be the exact size, or CUT TO THE EXACT SIZE USING THE OUTLINE**, and
 - the design is **centred exactly on the blank**, for both sides.
 
 ## Steps
 
-1. Top: cut the slots in `basket_square_83705-1.svg` as pockets.
+1. Top: cut the slots in `basket_square_83705-1_top.svg` as pockets.
 2. Before moving the wood, cut the outline of the trivet, right through. The bounding box is only a guide.
-3. Flip the wood left-to-right, like turning a page.
-4. Turn the wood 90 degrees clockwise as you look at it.
-5. Find the exact centre of the blank, for example with the Shaper's probe and grid, and centre the design on it.
-6. Back: cut the slots in `basket_square_83705-1.svg` as pockets again. Do not cut the outline again.
+3. Flip the wood **left-to-right**, like turning a page. Do not rotate it.
+4. Find the exact centre of the blank, for example with the Shaper's probe and grid, and centre the design on it.
+5. Back: cut the slots in `basket_square_83705-1_back.svg` as pockets. Do not cut the outline again.

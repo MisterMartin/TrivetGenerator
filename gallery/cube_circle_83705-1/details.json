@@ -1,25 +1,30 @@
 {
-  "pattern": "cube",
   "blank": "random",
-  "mode": "flip",
   "size": 7.0,
   "cutter": 0.25,
   "clearance": 0.03,
   "web": null,
   "margin": 0.3,
   "thickness": 0.5,
+  "pins": false,
   "count": 1,
   "tries": 30,
   "seed": 83705,
   "out": "gallery",
   "number": 1,
+  "requested": {
+    "pattern": "cube",
+    "mode": "auto"
+  },
+  "pattern": "cube",
+  "mode": "flip",
   "parameters": {
     "wedges": 4,
     "spacing": 0.6142140691172747
   },
   "measurements": {
     "web": 0.3342140691172727,
-    "cut_share": 0.30013585384046443,
+    "cut_share": 0.3001358538404644,
     "largest_uncut": 0.9443119188064923,
     "windows": 80,
     "specks": 0,
@@ -27,8 +32,8 @@
     "largest_dark": 0.9443119188064923,
     "longest_window": 0.5600000000000002,
     "unevenness": 0.06602273107504507,
-    "off_centre": 1.3781042320248843e-15,
+    "off_centre": 6.209443571446207e-16,
     "hidden_ends": 0
   },
-  "score": 91.94315342175054
+  "score": 91.94315342175055
 }

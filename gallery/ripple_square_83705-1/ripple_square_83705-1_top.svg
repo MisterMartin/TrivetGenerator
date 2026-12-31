@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:shaper="http://www.shapertools.com/namespaces/shaper" version="1.1" width="7.0000in" height="7.0000in" viewBox="0 0 504.0000 504.0000">
-<title>ripple_square_83705-1</title>
+<title>ripple_square_83705-1 top</title>
 <g id="outline"><path shaper:cutType="outside" shaper:cutDepth="12.9540mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" fill="#000000" d="M468.0000,0.0000 L36.0000,0.0000 A36.0000,36.0000 0 0 0 0.0000,36.0000 L0.0000,468.0000 A36.0000,36.0000 0 0 0 36.0000,504.0000 L468.0000,504.0000 A36.0000,36.0000 0 0 0 504.0000,468.0000 L504.0000,36.0000 A36.0000,36.0000 0 0 0 468.0000,0.0000 Z"/></g>
 <g id="slots" fill="#7F7F7F">
 <path shaper:cutType="pocket" shaper:cutDepth="6.6040mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" d="M439.0813,202.8225 A96.6977,96.6977 0 0 0 449.7270,315.8252 A10.0800,10.0800 0 0 0 465.2535,303.1190 A58.5153,58.5153 0 0 0 462.3058,299.4873 A76.6475,76.6475 0 0 1 464.8701,201.4177 A10.0800,10.0800 0 0 0 450.2078,187.7232 A55.0288,55.0288 0 0 0 444.4224,194.7257 A96.7835,96.7835 0 0 0 439.0813,202.8225 Z"/>

@@ -22,7 +22,7 @@ python3 combine.py gallery/spiral_circle_83709-1 \
 
 - **Board:** at least 16.625 in wide x 8 in high x 0.5 in thick, with a scrap board of the same size under it
 - **Cutter:** 0.25 in, for everything. It must reach 0.75 in deep for the pin holes.
-- **Pin holes:** 0.255 in across, for two 0.25 in guide pins, such as the shanks of two cutters. 0.75 in deep: through the wood and 0.25 in into the scrap board.
+- **Pin holes:** 0.252 in across, for two 0.25 in guide pins, such as the shanks of two cutters. 0.75 in deep: through the wood and 0.25 in into the scrap board.
 - **Slot depth:** 0.26 in from each side
 - **Outline depth:** 0.51 in, right through the wood
 

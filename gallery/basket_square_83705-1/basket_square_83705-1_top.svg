@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:shaper="http://www.shapertools.com/namespaces/shaper" version="1.1" width="7.0000in" height="7.0000in" viewBox="0 0 504.0000 504.0000">
-<title>basket_square_83705-1</title>
+<title>basket_square_83705-1 top</title>
 <g id="outline"><path shaper:cutType="outside" shaper:cutDepth="12.9540mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" fill="#000000" d="M468.0000,0.0000 L36.0000,0.0000 A36.0000,36.0000 0 0 0 0.0000,36.0000 L0.0000,468.0000 A36.0000,36.0000 0 0 0 36.0000,504.0000 L468.0000,504.0000 A36.0000,36.0000 0 0 0 504.0000,468.0000 L504.0000,36.0000 A36.0000,36.0000 0 0 0 468.0000,0.0000 Z"/></g>
 <g id="slots" fill="#7F7F7F">
 <path shaper:cutType="pocket" shaper:cutDepth="6.6040mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" d="M49.2800,145.6000 L49.2800,39.2000 A10.0800,10.0800 0 0 0 29.3137,37.2335 A10.0800,10.0800 0 0 0 29.1200,39.2000 L29.1200,145.6000 A10.0800,10.0800 0 0 0 49.0863,147.5665 A10.0800,10.0800 0 0 0 49.2800,145.6000 Z"/>

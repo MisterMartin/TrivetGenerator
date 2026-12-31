@@ -38,8 +38,8 @@
 <path shaper:cutType="pocket" shaper:cutDepth="6.6040mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" d="M1091.3800,500.8000 L1091.3800,394.4000 A10.0800,10.0800 0 0 0 1071.4137,392.4335 A10.0800,10.0800 0 0 0 1071.2200,394.4000 L1071.2200,500.8000 A10.0800,10.0800 0 0 0 1091.1863,502.7665 A10.0800,10.0800 0 0 0 1091.3800,500.8000 Z"/>
 </g>
 <g id="pins">
-<path shaper:cutType="inside" shaper:cutDepth="19.0500mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" fill="#FFFFFF" stroke="#000000" stroke-width="0.5" d="M22.1400,288.0000 A9.1800,9.1800 0 0 1 40.5000,288.0000 A9.1800,9.1800 0 0 1 22.1400,288.0000 Z"/>
-<path shaper:cutType="inside" shaper:cutDepth="19.0500mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" fill="#FFFFFF" stroke="#000000" stroke-width="0.5" d="M1156.5000,288.0000 A9.1800,9.1800 0 0 1 1174.8600,288.0000 A9.1800,9.1800 0 0 1 1156.5000,288.0000 Z"/>
+<path shaper:cutType="inside" shaper:cutDepth="19.0500mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" fill="#FFFFFF" stroke="#000000" stroke-width="0.5" d="M22.3560,288.0000 A9.0720,9.0720 0 0 1 40.5000,288.0000 A9.0720,9.0720 0 0 1 22.3560,288.0000 Z"/>
+<path shaper:cutType="inside" shaper:cutDepth="19.0500mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" fill="#FFFFFF" stroke="#000000" stroke-width="0.5" d="M1156.5000,288.0000 A9.0720,9.0720 0 0 1 1174.6440,288.0000 A9.0720,9.0720 0 0 1 1156.5000,288.0000 Z"/>
 </g>
 <g id="board"><path shaper:cutType="guide" fill="none" stroke="#0068FF" stroke-width="0.5" d="M0.0000,0.0000 L1197.0000,0.0000 L1197.0000,576.0000 L0.0000,576.0000 Z"/></g>
 </svg>

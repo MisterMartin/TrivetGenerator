@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:shaper="http://www.shapertools.com/namespaces/shaper" version="1.1" width="7.0000in" height="7.0000in" viewBox="0 0 504.0000 504.0000">
-<title>pinwheel_circle_83706-1</title>
+<title>pinwheel_circle_83706-1 top</title>
 <g id="outline"><path shaper:cutType="outside" shaper:cutDepth="12.9540mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" fill="#000000" d="M215.0239,501.2725 A252.0000,252.0000 0 0 0 325.1517,10.8510 A252.0000,252.0000 0 0 0 144.2561,479.8053 A252.0000,252.0000 0 0 0 215.0239,501.2725 Z"/></g>
 <g id="slots" fill="#7F7F7F">
 <path shaper:cutType="pocket" shaper:cutDepth="6.6040mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" d="M373.5731,420.4629 A170.5419,170.5419 0 0 0 387.0448,353.1831 A136.9597,136.9597 0 0 0 373.7830,295.0014 A108.3422,108.3422 0 0 0 341.0613,254.8913 A85.7401,85.7401 0 0 0 318.8337,242.9063 A12.2219,12.2219 0 0 0 313.2533,241.9596 A10.0800,10.0800 0 0 0 311.1284,261.6177 A62.6711,62.6711 0 0 1 329.1577,271.1622 A88.2289,88.2289 0 0 1 355.6896,303.8934 A115.9344,115.9344 0 0 1 366.8316,350.9329 A147.8444,147.8444 0 0 1 357.0335,407.4754 A237.0511,237.0511 0 0 1 353.8632,415.3509 A10.0800,10.0800 0 0 0 372.0548,423.8117 A27.8425,27.8425 0 0 0 373.5731,420.4629 Z"/>

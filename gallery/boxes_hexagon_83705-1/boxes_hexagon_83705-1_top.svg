@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:shaper="http://www.shapertools.com/namespaces/shaper" version="1.1" width="8.1250in" height="7.0000in" viewBox="0 0 585.0000 504.0000">
-<title>boxes_hexagon_83705-1</title>
+<title>boxes_hexagon_83705-1 top</title>
 <g id="outline"><path shaper:cutType="outside" shaper:cutDepth="12.9540mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" fill="#000000" d="M147.0077,0.0000 L437.9923,0.0000 L583.4845,252.0000 L437.9923,504.0000 L147.0077,504.0000 L1.5155,252.0000 L147.0077,0.0000 Z"/></g>
 <g id="slots" fill="#7F7F7F">
 <path shaper:cutType="pocket" shaper:cutDepth="6.6040mm" shaper:cutOffset="0in" shaper:toolDia="0.25in" d="M179.3929,276.7913 L327.5837,362.3493 A10.0800,10.0800 0 0 0 339.2699,346.0412 A10.0800,10.0800 0 0 0 337.6637,344.8902 L189.4729,259.3322 A10.0800,10.0800 0 0 0 177.7867,275.6403 A10.0800,10.0800 0 0 0 179.3929,276.7913 Z"/>

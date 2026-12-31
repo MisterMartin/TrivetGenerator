@@ -36,19 +36,20 @@ Lengths are in inches unless they end in `mm`: `0.25`, `1/4` and `6mm` all work.
 |---|---|---|
 | `--pattern` | `bars`, `basket`, `boxes`, `chevron`, `cube`, `flow`, `hexspiral`, `pinwheel`, `ripple`, `spiral`, `waves`, `zigzag` or `random`. `--list` describes them | `random` |
 | `--blank` | Shape of the trivet: `square`, `circle`, `hexagon` or `random` | `random` |
-| `--mode` | How the back relates to the top: `flip` (same slots, wood flipped), `rotate` (same slots, wood flipped and turned), `two` (different slots) or `auto` (any that suit the pattern) | `auto` |
+| `--mode` | How the back relates to the top: `flip` (same slots), `rotate` (same slots, turned), `two` (different slots) or `auto` (any that suit the pattern). The wood is flipped the same way for all of them | `auto` |
 | `--size` | Diameter, side, or distance across a hexagon's flats | 7 in |
 | `--cutter` | Cutter diameter | 1/4 in |
 | `--clearance` | How much wider than the cutter the slots are | 0.03 in |
 | `--web` | Least wood between slots; can't be less than the cutter diameter | the cutter diameter |
 | `--margin` | Least uncut border around the edge | 0.3 in |
 | `--thickness` | Wood thickness, which sets the cutting depths | 0.5 in |
+| `--pins` | Adds a margin around the trivet and a hole at each end for 1/4 in guide pins. See [Lining up with guide pins](#lining-up-with-guide-pins) | off |
 | `--count` | Number of designs to make | 1 |
 | `--tries` | Candidates considered for each design. More is slower but better balanced | 40 |
 | `--seed` | A whole number that picks the design, or `random` for a new one every run | 83705 |
 | `--out` | Folder to save designs in; created if needed | `designs` |
 | `--details FILE` | Makes an earlier design again from its `details.json` | |
-| `--adjust FILE` | Changes the clearance, margin or cutter of an earlier design | |
+| `--adjust FILE` | Changes the clearance, margin or cutter of an earlier design, or adds guide pins | |
 | `--list` | Describes the patterns and exits | |
 | `--help` | Shows every option and exits | |
 
@@ -60,19 +61,33 @@ Each design gets its own folder in `designs/`, or in the `--out` folder:
 
 | File | What it is |
 |---|---|
-| `NAME.svg` | Cutting paths, when one file does both sides |
-| `NAME_top.svg`, `NAME_back.svg` | Cutting paths, when the sides differ. The back is already mirrored |
+| `NAME_top.svg` | Cutting paths for the top |
+| `NAME_back.svg` | Cutting paths for the back, already turned or mirrored to suit the flip |
 | `NAME_preview.png` | Finished piece, light pattern, top face and back face |
 | `NAME_3d.png` | Finished piece only, shown in `how_to_cut.md` |
-| `how_to_cut.md` | The command that makes the design again, size of the rectangular blank to start with, which file to cut, and how to flip and turn the wood |
+| `how_to_cut.md` | The command that makes the design again, size of the rectangular blank to start with, and the steps for both sides |
 | `how_to_cut.pdf` | The same on one letter page, for printing |
 | `details.json` | Settings and measurements |
 
-Whenever one file can cut both sides, that's all you get. `how_to_cut.md` says
-how to flip the wood for the back, which isn't the same for every design: left to
-right, left to right and then a 90 degree turn, or top to bottom. A design gets
-separate top and back files only when none of those work, and then the flip is
-always left to right. Hexagons are never turned, because their blank isn't square.
+Every design is cut the same way: cut the top with `NAME_top.svg`, flip the wood
+left to right, like turning a page, and cut the back with `NAME_back.svg`. Never
+turn the wood. Any turning or mirroring the design needs is already in the back
+file.
+
+### Lining up with guide pins
+
+    python3 trivet.py --pattern waves --pins
+
+Without `--pins`, the wood is cut to the exact size of the trivet, and you find
+its centre again after flipping it. With `--pins`, you start with a larger board
+on a scrap board, and two pins line up the back instead:
+
+- A hole at each end, 0.252 in across, fits any 1/4 in pin, such as the shank of a cutter. The holes go 1/4 in into the scrap board, which must not move between the two sides.
+- The holes are two cutter diameters from the trivet, with at least 1/4 in of wood beyond them. There are two cutter diameters of wood above and below the trivet. A 7 in circle needs a board 9 1/8 x 8 in.
+- The pins come out before cutting the back. The trivet's outline is cut last, from the back, so tape the wood down securely.
+- The cutter can be 1/4 in at most.
+
+`how_to_cut.pdf` has the board size and the full steps.
 
 ### Repeating or changing a design
 
@@ -90,9 +105,10 @@ The file sets everything, so only `--out` can be used with it. The new design is
 checked against the file, and nothing is saved if it doesn't match.
 
 To keep a design but change it slightly, use `--adjust` with one or more of
-`--clearance`, `--margin` and `--cutter`:
+`--clearance`, `--margin`, `--cutter` and `--pins`:
 
     python3 trivet.py --adjust designs/NAME/details.json --clearance 0.05
+    python3 trivet.py --adjust designs/NAME/details.json --pins
 
 The slots stay where they were if there is room. If that would leave too little
 wood between them, the pattern is kept but its spacing changes. The program says
@@ -115,22 +131,22 @@ This lays finished designs out in a row and saves the result in `rows/`: an SVG
 for the top of the board, one for the back, a picture of both sides and the
 cutting steps (`how_to_cut.pdf`). Cut the top, flip the board end for end over
 two 1/4 in guide pins, tape it down, take the pins out, then cut the back. The
-back file already has the designs in reverse order, each turned the right way.
+back file already has the designs in reverse order.
 
 See [an example](gallery/README.md#two-designs-from-one-board) in the gallery.
 
 - All the designs must use the same cutter, 1/4 in or smaller, and the same wood thickness.
 - The gap between designs is twice the cutter, so no wood is left between them.
 - Any 1/4 in pins will do, such as the shanks of two cutters. They only line the board up; the tape holds it during cutting.
-- The two pin holes are 0.255 in across. They go through the wood and 1/4 in into a scrap board underneath, which must not move between the two sides.
-- The trivets are cut out last, from the back. Their own bounding boxes aren't used.
+- The two pin holes are 0.252 in across. They go through the wood and 1/4 in into a scrap board underneath, which must not move between the two sides.
+- The trivets are cut out last, from the back. Their own bounding boxes and pin holes aren't used, so designs made with and without `--pins` can be mixed.
 
 ## Checking designs
 
     python3 -m pip install svgelements
     python3 tools/verify.py gallery designs rows
 
-This re-reads the exported files, simulates flipping the wood, and reports any
+This re-reads the exported files, simulates flipping the wood like a page, and reports any
 design that breaks a rule.
 
 ## Rules every design meets
@@ -170,7 +186,8 @@ the outline as an outside cut. The slots are set to half of `--thickness` (0.5
 in) and the outline to all of it, so it is cut once, right through. Both go 0.01
 in deeper than that, in case the wood is a little thick.
 
-The rectangle around the design is the bounding box, the exact size of the
+With `--pins`, the rectangle around the design is only a guide, showing the
+smallest board. Without it, the rectangle is the bounding box, the exact size of the
 blank. On circles and hexagons it's another outside cut, right through. Cut it
 with the top, before flipping the wood, so that the blank's centre can be found
 exactly for the back. Skip it only if the blank is already the exact size. On

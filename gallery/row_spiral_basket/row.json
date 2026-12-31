@@ -6,17 +6,15 @@
     16.625,
     8.0
   ],
-  "pin_from_middle": 7.87750063322639,
+  "pin_from_middle": 7.87600063322639,
   "designs": [
     {
       "folder": "gallery/spiral_circle_83709-1",
-      "x": -3.75,
-      "turn": null
+      "x": -3.75
     },
     {
       "folder": "gallery/basket_square_83705-1",
-      "x": 3.7500006332263895,
-      "turn": 90
+      "x": 3.7500006332263895
     }
   ]
 }

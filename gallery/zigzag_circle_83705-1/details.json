@@ -1,18 +1,23 @@
 {
-  "pattern": "zigzag",
   "blank": "random",
-  "mode": "rotate",
   "size": 7.0,
   "cutter": 0.25,
   "clearance": 0.03,
   "web": null,
   "margin": 0.3,
   "thickness": 0.5,
+  "pins": false,
   "count": 1,
   "tries": 30,
   "seed": 83705,
   "out": "gallery",
   "number": 1,
+  "requested": {
+    "pattern": "zigzag",
+    "mode": "auto"
+  },
+  "pattern": "zigzag",
+  "mode": "rotate",
   "parameters": {
     "spacing": 0.7677300680709781,
     "leg": 0.5360015379303288,
@@ -26,10 +31,10 @@
     "specks": 0,
     "open_share": 0.23141854790068794,
     "largest_dark": 0.9550269956917449,
-    "longest_window": 0.9250266466349546,
-    "unevenness": 0.19512316239298133,
-    "off_centre": 1.921786926532377e-15,
+    "longest_window": 0.9250266466349545,
+    "unevenness": 0.1951231623929813,
+    "off_centre": 7.215035718508641e-16,
     "hidden_ends": 0
   },
-  "score": 82.70212642729896
+  "score": 82.702126427299
 }

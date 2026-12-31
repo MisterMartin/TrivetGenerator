@@ -436,11 +436,11 @@ MIRROR = (-1, 0, 0, 1)
 
 
 def back_from_same_file(sp, polys, mode):
-    """Where the top paths land, seen from the top, when reused on the back.
+    """The back of a "flip" or "rotate" design, as seen from the top.
 
-    The wood is flipped left-to-right and, for "rotate", turned clockwise by
-    sp.turn as you look at it (hexagons get a back file with the same effect; see
-    wood_turn). Relative to the wood the file turns the other way.
+    It is the top as it would land if the wood were flipped left-to-right and, for
+    "rotate", turned clockwise by sp.turn. The user only ever flips: save() builds
+    the turn into the back file.
     """
     if mode == "rotate":
         polys = [affinity.rotate(p, -sp.turn, origin=(0, 0)) for p in polys]
@@ -741,6 +741,13 @@ def path_data(poly, w, h):
     return " ".join(bits) + " Z"
 
 
+PIN = 0.25           # guide pin diameter; the shank of a 1/4 in cutter works
+HOLE = 0.252         # hole diameter: a snug fit on the pin
+INTO_BASE = 0.25     # how far the holes go into the scrap board underneath
+HOLE_TO_END = 0.25   # least wood beyond a hole
+GUIDE = 'shaper:cutType="guide" fill="none" stroke="#0068FF" stroke-width="0.5"'
+HOLE_LOOK = ' fill="#FFFFFF" stroke="#000000" stroke-width="0.5"'
+
 EXTRA_DEPTH = 0.01   # every cut goes this much deeper than needed, in case the wood is thick
 
 
@@ -752,6 +759,28 @@ def cut_depth(sp):
 def outline_depth(sp):
     """The outline and the bounding box are each cut once, right through."""
     return sp.thickness + EXTRA_DEPTH
+
+
+def hole_depth(sp):
+    """The pin holes go through the wood and into the scrap board."""
+    return sp.thickness + INTO_BASE
+
+
+def pin_board(wide, high, cutter):
+    """The board for finished pieces this wide and high in all: the pin holes'
+    distance from its middle, and its size, rounded up to 1/8 in."""
+    gap = 2 * cutter
+    pin = wide / 2 + gap + HOLE / 2
+    return pin, [math.ceil(v * 8 - 1e-6) / 8 for v in (2 * (pin + HOLE / 2 + HOLE_TO_END), high + 2 * gap)]
+
+
+def pin_holes(settings, pin, w, h):
+    """The two pin holes as SVG, on the centre line."""
+    r = HOLE / 2 * UNITS
+    ends = [((w / 2 + x) * UNITS - r, (w / 2 + x) * UNITS + r) for x in (-pin, pin)]
+    return ['<g id="pins">'] + [
+        '<path %s d="M%.4f,%.4f A%.4f,%.4f 0 0 1 %.4f,%.4f A%.4f,%.4f 0 0 1 %.4f,%.4f Z"/>'
+        % (settings, x0, h / 2 * UNITS, r, r, x1, h / 2 * UNITS, r, r, x0, h / 2 * UNITS) for x0, x1 in ends] + ["</g>"]
 
 
 def shaper_cut(kind, depth, cutter):
@@ -769,23 +798,32 @@ def svg_file(path, w, h, title, rows):
         "<title>%s</title>" % title] + rows + ["</svg>", ""]))
 
 
-def write_svg(path, sp, polys, title):
-    """The outline, the slots as pockets, and the bounding box (the exact blank)."""
-    w, h = rough_blank(sp)
+def write_svg(path, sp, polys, title, side, pins):
+    """The outline, the slots as pockets, and the bounding box.
+
+    Without pins the box is the exact blank and both files hold the same things. With
+    pins the box is the smallest board, and each file holds only what that side needs:
+    the top has the pin holes, the back has the outline, and the holes as guides.
+    """
+    x0, y0, x1, y1 = sp.outline.bounds
+    pin, (w, h) = pin_board(x1 - x0, y1 - y0, sp.cutter) if pins else (0, rough_blank(sp))
     # The colours mean the same as the cut types: black outside, grey pocket, blue
     # guide. The bounding box is an outside cut too, but isn't filled, because it
     # would hide the outline. On a square the outline does its job, so there it's a guide.
     def cut(kind, depth):
         return shaper_cut(kind, depth, sp.cutter)
-    rows = ['<g id="outline"><path %s fill="#000000" d="%s"/></g>'
-            % (cut("outside", outline_depth(sp)), path_data(sp.outline, w, h)),
-            '<g id="slots" fill="#7F7F7F">']
+    rows = []
+    if side == "back" or not pins:
+        rows += ['<g id="outline"><path %s fill="#000000" d="%s"/></g>'
+                 % (cut("outside", outline_depth(sp)), path_data(sp.outline, w, h))]
+    rows += ['<g id="slots" fill="#7F7F7F">']
     rows += ['<path %s d="%s"/>' % (cut("pocket", cut_depth(sp)), path_data(p, w, h))
-             for p in polys]
-    box = ('shaper:cutType="guide" fill="none" stroke="#0068FF"' if sp.blank == "square" else
-           cut("outside", outline_depth(sp)) + ' fill="none" stroke="#000000"')
-    rows += ["</g>",
-             '<g id="blank"><path %s stroke-width="0.5" '
+             for p in polys] + ["</g>"]
+    if pins:
+        rows += pin_holes(cut("inside", hole_depth(sp)) + HOLE_LOOK if side == "top" else GUIDE, pin, w, h)
+    box = (GUIDE if pins or sp.blank == "square" else
+           cut("outside", outline_depth(sp)) + ' fill="none" stroke="#000000" stroke-width="0.5"')
+    rows += ['<g id="blank"><path %s '
              'd="M0,0 L%.4f,0 L%.4f,%.4f L0,%.4f Z"/></g>'
              % (box, w * UNITS, w * UNITS, h * UNITS, h * UNITS)]
     svg_file(path, w, h, title, rows)
@@ -895,11 +933,10 @@ def tilt_view(sp, top, back, size, clear=False):
 
 def preview(d, path, label, size=640):
     sp = d.sp
-    over = (1, 0, 0, -1) if wood_turn(d) == 180 else MIRROR      # the way the steps say to flip it
     panels = [("Finished piece", tilt_view(sp, d.top, d.back, size)),
               ("Held up to the light", light_view(sp, d.top, d.back, size)),
               ("Top face", face_view(sp, d.top, d.back, size)),
-              ("Back face, after flipping", face_view(sp, move(d.back, over), move(d.top, over), size))]
+              ("Back face, after flipping", face_view(sp, move(d.back, MIRROR), move(d.top, MIRROR), size))]
     pad, head = 24, 74
     im = Image.new("RGB", (2 * size + 3 * pad, 2 * (size + 40) + 2 * pad + head), "white")
     dr = ImageDraw.Draw(im)
@@ -931,30 +968,6 @@ def gallery(items, path, size=300):
 # --------------------------------------------------------------------------
 # Command line
 # --------------------------------------------------------------------------
-def wood_turn(d):
-    """How to cut the back with the top file: degrees to turn the wood clockwise
-    after flipping it left to right. None if the back needs its own file.
-
-    Only turns that suit a rectangular blank are possible. A hexagon's isn't
-    square, so it can be turned 180 degrees but not 90, nor the 60 of "rotate".
-    """
-    if d.mode == "flip":
-        return 0
-    if d.mode == "rotate" and d.sp.blank != "hexagon":
-        return d.sp.turn
-    back = move(d.back, MIRROR)
-    for turn in (0, 180) if d.sp.blank == "hexagon" else (0, 180, 90, 270):
-        if same_slots(d.top, [affinity.rotate(p, turn, origin=(0, 0)) for p in back]):
-            return turn
-    return None
-
-
-def same_slots(a, b, gap=0.002):
-    """True if two sets of slots match to within `gap` everywhere."""
-    a, b = unary_union(a), unary_union(b)
-    return a.symmetric_difference(b).area < gap * a.length and a.hausdorff_distance(b) < gap
-
-
 def rough_blank(sp):
     """Width and height of the board to start with: the finished size, with nothing
     spare at the edges, rounded up to 1/8 in."""
@@ -972,13 +985,38 @@ def wrapped(command, width=76):
     return " \\\n".join(lines)
 
 
-def how_to_cut(d, name, files, commands, note=""):
+PIN_IMPORTANT = [
+    "- the **scrap board and the Shaper's workspace don't move** between the two sides, and",
+    "- both files are placed at **exactly the same position**. They are the same size, with the pin holes in the same places."]
+
+
+def pin_size(sp):
+    return ("- **Pin holes:** %.4g in across, for two %.4g in guide pins, such as the shanks of two cutters. "
+            "%.4g in deep: through the wood and %.4g in into the scrap board." % (HOLE, PIN, hole_depth(sp), INTO_BASE))
+
+
+def pin_steps(name, row=False):
+    """The steps for cutting over guide pins: one design, or a row made by combine.py."""
+    return ["Fix the scrap board firmly to the bench. Tape the wood down on top of it; **moderate taping** is enough for the top cut, "
+            "because nothing is cut free yet.",
+            "Place `%s_top.svg` on the wood and note its position. The blue rectangle is the smallest board that works." % name,
+            "Top: cut the two pin holes, then the slots as pockets. Don't cut %s out yet." % ("any trivets" if row else "the trivet"),
+            "Lift the wood, leaving the scrap board where it is. Clean off the chips and put the two guide pins in the scrap board's holes. "
+            "They should stick up above the wood, so that you can pull them out later.",
+            "Flip the wood **%s, and press it down over the pins. "
+            "This time tape it down **securely, with fresh tape under %s**, because %s will be cut free "
+            "of the surrounding wood." % (("end for end**, left to right like turning a page", "every trivet", "the trivets")
+                                          if row else ("left-to-right**, like turning a page", "the trivet", "it")),
+            "**Take both pins out** before cutting. The tape holds the wood from here on.",
+            "Place `%s_back.svg` at the position you noted. Check that its two blue circles are exactly on the pin holes." % name,
+            "Back: cut all the slots as pockets.",
+            "Cut the trivet outline%s last, right through." % ("s" if row else "")]
+
+
+def how_to_cut(d, name, commands, note="", pins=False):
     """The cutting steps, as Markdown."""
     sp = d.sp
     x0, y0, x1, y1 = sp.outline.bounds
-    wide, high = rough_blank(sp)
-    turn = wood_turn(d)
-    two, turned = turn is None, turn in (90, 270)
     square = sp.blank == "square"      # its own outline cuts the blank to size
     lines = ["# How to cut %s" % name, "",
              "## Make this design again", "", "```"] + [wrapped(c) for c in commands] + ["```", ""]
@@ -986,44 +1024,48 @@ def how_to_cut(d, name, files, commands, note=""):
         lines += [note, ""]
     # beside the lists, not above them, so that it all prints on one page
     lines += ['<img src="%s_3d.png" alt="%s" width="220" align="right">' % (name, name), "",
-              "## Files", ""]
-    if two:
-        lines += ["- Top: `%s`" % files[0],
-                  "- Back: `%s` (already mirrored)" % files[1]]
+              "## Files", "",
+              "- Top: `%s_top.svg`" % name,
+              "- Back: `%s_back.svg` (already turned or mirrored to suit the flip)" % name,
+              "", "## Sizes", ""]
+    if pins:
+        wide, high = pin_board(x1 - x0, y1 - y0, sp.cutter)[1]
+        lines += ["- **Board:** at least %g in wide x %g in high x %g in thick, with a scrap board of the same size under it"
+                  % (wide, high, sp.thickness)]
     else:
-        lines += ["- Top and back: `%s`" % files[0]]
-    lines += ["", "## Sizes", "",
-              "- **Blank (the bounding box):** rectangle, exactly %g in wide x %g in high x %g in thick" % (wide, high, sp.thickness),
-              "- **Finished trivet:** %s, %.4g in wide x %.4g in high" % (sp.blank, x1 - x0, y1 - y0),
+        wide, high = rough_blank(sp)
+        lines += ["- **Blank (the bounding box):** rectangle, exactly %g in wide x %g in high x %g in thick"
+                  % (wide, high, sp.thickness)]
+    lines += ["- **Finished trivet:** %s, %.4g in wide x %.4g in high" % (sp.blank, x1 - x0, y1 - y0),
               "- **Cutter:** %.4g in. Slots are %.4g in wide, leaving %.4g in per side for the finish pass."
-              % (sp.cutter, sp.slot, sp.clearance / 2),
-              "- **Slot depth:** %.4g in from each side (half the thickness, plus %.4g in for uneven wood)"
+              % (sp.cutter, sp.slot, sp.clearance / 2) +
+              (" It must reach %.4g in deep for the pin holes." % hole_depth(sp) if pins else "")]
+    lines += [pin_size(sp)] if pins else []
+    lines += ["- **Slot depth:** %.4g in from each side (half the thickness, plus %.4g in for uneven wood)"
               % (cut_depth(sp), EXTRA_DEPTH),
-              "- **Outline%s depth:** %.4g in, right through the wood" % ("" if square else " and bounding box", outline_depth(sp)),
-              "", "## Important: the two sides only line up if", "",
-              "- the blank is **perfectly rectangular%s** and **MUST be the exact size, or CUT TO THE EXACT SIZE "
-              "USING THE %s**, and" % (", with all four sides equal," if turned else "",
-                                       "OUTLINE" if square else "BOUNDING BOX"),
-              "- the design is **centred exactly on the blank**, for both sides.",
-              "", "## Steps", ""]
-    steps = ["Top: cut the slots in `%s` as pockets." % files[0],
-             "Before moving the wood, cut the outline of the trivet, right through. "
-             "The bounding box is only a guide." if square else
-             "Before moving the wood, cut out the bounding box (the outer rectangle), right through. "
-             "Skip this only if the blank is already the exact size.",
-             # flipping the other way is the same as a half turn, and can't be forgotten
-             "Flip the wood **top-to-bottom**, like a page of a wall calendar. Do not flip it left-to-right "
-             "or rotate it." if turn == 180 else
-             "Flip the wood left-to-right, like turning a page.%s" % ("" if turned else " Do not rotate it.")]
-    if turned:
-        steps += ["Turn the wood 90 degrees %s as you look at it." % ("clockwise" if turn == 90 else "counterclockwise")]
-    steps += ["Find the exact centre of the blank, for example with the Shaper's probe and grid, "
-              "and centre the design on it.",
-              "Back: cut the slots in `%s` as pockets%s." % (files[-1], "" if two else " again") +
-              (" Do not cut the outline again." if square else "")]
-    if not square:
-        steps += ["Cut the outline of the trivet last, once, right through. Do not cut the bounding box again."]
-    lines += ["%d. %s" % (i, step) for i, step in enumerate(steps, 1)]
+              "- **Outline%s depth:** %.4g in, right through the wood"
+              % ("" if square or pins else " and bounding box", outline_depth(sp)),
+              "", "## Important: the two sides only line up if", ""]
+    if pins:
+        lines += PIN_IMPORTANT
+        steps = pin_steps(name)
+    else:
+        lines += ["- the blank is **perfectly rectangular** and **MUST be the exact size, or CUT TO THE EXACT SIZE "
+                  "USING THE %s**, and" % ("OUTLINE" if square else "BOUNDING BOX"),
+                  "- the design is **centred exactly on the blank**, for both sides."]
+        steps = ["Top: cut the slots in `%s_top.svg` as pockets." % name,
+                 "Before moving the wood, cut the outline of the trivet, right through. "
+                 "The bounding box is only a guide." if square else
+                 "Before moving the wood, cut out the bounding box (the outer rectangle), right through. "
+                 "Skip this only if the blank is already the exact size.",
+                 "Flip the wood **left-to-right**, like turning a page. Do not rotate it.",
+                 "Find the exact centre of the blank, for example with the Shaper's probe and grid, "
+                 "and centre the design on it.",
+                 "Back: cut the slots in `%s_back.svg` as pockets." % name +
+                 (" Do not cut the outline again." if square else "")]
+        if not square:
+            steps += ["Cut the outline of the trivet last, once, right through. Do not cut the bounding box again."]
+    lines += ["", "## Steps", ""] + ["%d. %s" % (i, step) for i, step in enumerate(steps, 1)]
     return "\n".join(lines) + "\n"
 
 
@@ -1110,18 +1152,12 @@ def write_pdf(path, text, picture):
 
 def save(d, folder, name, info, commands, note):
     folder.mkdir(parents=True)
-    turn = wood_turn(d)
-    if turn is None:
-        files = [name + "_top.svg", name + "_back.svg"]
-        write_svg(folder / files[1], d.sp, move(d.back, MIRROR), name + " back")
-    else:
-        files = [name + ".svg"]
-    write_svg(folder / files[0], d.sp, d.top, name)
-    label = {None: "two files", 0: "one file, flip", 90: "one file, flip and turn 90°",
-             180: "one file, flip top to bottom", 270: "one file, flip and turn 90° counterclockwise"}[turn]
-    preview(d, folder / (name + "_preview.png"), "%s  (%s)" % (name, label))
+    pins = info["pins"]
+    write_svg(folder / (name + "_top.svg"), d.sp, d.top, name + " top", "top", pins)
+    write_svg(folder / (name + "_back.svg"), d.sp, move(d.back, MIRROR), name + " back", "back", pins)
+    preview(d, folder / (name + "_preview.png"), name + ("  (cut over guide pins)" if pins else ""))
     tilt_view(d.sp, d.top, d.back, 640, clear=True).save(folder / (name + "_3d.png"))
-    steps = how_to_cut(d, name, files, commands, note)
+    steps = how_to_cut(d, name, commands, note, pins)
     (folder / "how_to_cut.md").write_text(steps)
     if not write_pdf(folder / "how_to_cut.pdf", steps, folder / (name + "_3d.png")):
         print("No how_to_cut.pdf: that needs reportlab (python3 -m pip install -r requirements.txt)")
@@ -1206,7 +1242,7 @@ ADJUSTABLE = ("cutter", "clearance", "margin")
 
 # commands in how_to_cut.md leave these out; seed is None so that it is always shown
 DEFAULTS = dict(pattern="random", blank="random", mode="auto", size=7.0, cutter=0.25, clearance=0.03,
-                web=None, margin=0.3, thickness=0.5, count=1, tries=40, seed=None)
+                web=None, margin=0.3, thickness=0.5, pins=False, count=1, tries=40, seed=None)
 
 
 def read_details(path):
@@ -1250,6 +1286,7 @@ def replay(info):
             (p, m) for p in (info["pattern"], "random") for m in ("auto", info["mode"])]
         for pattern_asked, mode_asked in asked:
             a = argparse.Namespace(pattern=pattern_asked, mode=mode_asked, count=wanted["number"], **wanted)
+            a.pins = info.get("pins", False)      # files made before pins existed don't say
             for _, d in generate(a, only=wanted["number"]):
                 if d and matches(d, info):
                     return a, d
@@ -1264,6 +1301,7 @@ def apply_changes(base, changes):
     for k in ADJUSTABLE:
         if k in changes:
             setattr(a, k, changes[k])
+    a.pins = changes.get("pins", a.pins)
     if a.web is not None:
         a.web = max(a.web, a.cutter)
     trouble = size_trouble(a)
@@ -1279,13 +1317,17 @@ def show_length(v):
     return mm if len(mm) < len(repr(v)) and length(mm) == v else repr(v)
 
 
+def option(k, v):
+    return " --%s" % k + ("" if v is True else " " + (show_length(v) if isinstance(v, float) else str(v)))
+
+
 def options(a, names):
     """The given settings as command line options, leaving out the defaults."""
     out = ""
     for k in names:
         v = getattr(a, k)
         if v != DEFAULTS[k]:
-            out += " --%s %s" % (k, show_length(v) if isinstance(v, float) else v)
+            out += option(k, v)
     return out
 
 
@@ -1294,15 +1336,16 @@ def commands_for(a, number, extra=None):
     first = argparse.Namespace(**vars(a))
     if extra:       # start from the original design's settings
         vars(first).update({k: extra["adjusted_from"][k] for k in RECIPE})
+        first.pins = extra["adjusted_from"].get("pins", False)
     # designs in a batch depend on their number, so the whole batch is made again
     first.count = number
     make = "python3 trivet.py" + options(first, (
-        "pattern", "blank", "mode", "size", "cutter", "clearance", "web", "margin", "thickness", "count",
+        "pattern", "blank", "mode", "size", "cutter", "clearance", "web", "margin", "thickness", "pins", "count",
         "seed", "tries"))
     if extra:
         name = "%s_%s_%d-%d" % (extra["adjusted_from"]["pattern"], extra["blank"], first.seed, number)
         return [make + " --out remake", "python3 trivet.py --adjust remake/%s/details.json" % name + "".join(
-            " --%s %s" % (k, show_length(v)) for k, v in extra["changes"].items())], ""
+            option(k, v) for k, v in extra["changes"].items())], ""
     return [make], "This is number %d of the %d designs it makes." % (number, number) if number > 1 else ""
 
 
@@ -1311,6 +1354,8 @@ def size_trouble(a):
         return "cutter and thickness must be positive"
     if a.size - 2 * a.margin < 6 * (2 * a.cutter + a.clearance):
         return "this cutter is too large for this size: there is room for fewer than 6 slots"
+    if a.pins and a.cutter > PIN:
+        return "a %.4g in cutter is too wide for the %.4g in pin holes, so it can't be used with --pins" % (a.cutter, HOLE)
 
 
 def store(design, a, number, extra=None):
@@ -1321,7 +1366,7 @@ def store(design, a, number, extra=None):
     label, k = base, 2
     while (a.out / label).exists():
         label, k = "%s_v%d" % (base, k), k + 1
-    keep = ("blank", "size", "cutter", "clearance", "web", "margin", "thickness", "count", "tries", "seed")
+    keep = ("blank", "size", "cutter", "clearance", "web", "margin", "thickness", "pins", "count", "tries", "seed")
     save(design, a.out / label, label,
          dict({k: getattr(a, k) for k in keep}, out=str(a.out), number=number,
               requested={"pattern": a.pattern, "mode": a.mode}, **(extra or {})),
@@ -1337,14 +1382,16 @@ def main(argv=None):
     ap.add_argument("--pattern", default=DEFAULTS["pattern"], choices=["random"] + list(PATTERNS))
     ap.add_argument("--blank", default=DEFAULTS["blank"], choices=["random", "square", "circle", "hexagon"])
     ap.add_argument("--mode", default=DEFAULTS["mode"], choices=["auto", "flip", "rotate", "two"],
-                    help="flip: same file on both sides; rotate: same file, wood also turned "
-                         "(on hexagons, a turned back file instead); two: separate back file, unless the top one can be used")
+                    help="flip: same slots on both sides; rotate: same slots, turned on the back; "
+                         "two: different slots. The wood is always just flipped like a page")
     ap.add_argument("--size", type=length, default=DEFAULTS["size"], help="diameter, side, or across flats (default 7)")
     ap.add_argument("--cutter", type=length, default=DEFAULTS["cutter"], help="cutter diameter (default 0.25)")
     ap.add_argument("--clearance", type=length, default=DEFAULTS["clearance"], help="slot width beyond the cutter (default 0.03)")
     ap.add_argument("--web", type=length, help="least wood between slots (default and minimum: cutter diameter)")
     ap.add_argument("--margin", type=length, default=DEFAULTS["margin"], help="least uncut border (default 0.3)")
     ap.add_argument("--thickness", type=length, default=DEFAULTS["thickness"], help="wood thickness (default 0.5)")
+    ap.add_argument("--pins", action="store_true", default=DEFAULTS["pins"],
+                    help="cut from a larger board, with a hole at each end for 1/4 in guide pins to line the sides up")
     ap.add_argument("--count", type=int, default=DEFAULTS["count"], help="number of designs")
     ap.add_argument("--tries", type=int, default=DEFAULTS["tries"], help="candidates considered per design (default 40)")
     ap.add_argument("--seed", type=seed_value,
@@ -1354,7 +1401,7 @@ def main(argv=None):
                     help="make the design in an earlier details.json again; only --out can be used with it")
     ap.add_argument("--adjust", type=Path, metavar="FILE",
                     help="take the design in an earlier details.json and change only "
-                         "--clearance, --margin and/or --cutter")
+                         "--clearance, --margin and/or --cutter, or add --pins")
     ap.add_argument("--list", action="store_true", help="describe the patterns and exit")
     # parse without defaults first, to know which options were really given
     defaults = {x.dest: x.default for x in ap._actions if x.dest != "help"}
@@ -1369,14 +1416,14 @@ def main(argv=None):
     if a.details or a.adjust:
         if a.details and a.adjust:
             ap.error("use either --details or --adjust, not both")
-        changes = {k: given[k] for k in ADJUSTABLE if k in given} if a.adjust else {}
+        changes = {k: given[k] for k in ADJUSTABLE + ("pins",) if k in given} if a.adjust else {}
         extra = sorted(set(given) - {"details", "adjust", "out"} - set(changes))
         if extra:
             ap.error("%s can't be used with %s"
-                     % ("--adjust only changes --clearance, --margin and --cutter, so it" if a.adjust else
+                     % ("--adjust only changes --clearance, --margin, --cutter and --pins, so it" if a.adjust else
                         "--details already sets the whole design, so it", ", ".join("--" + k for k in extra)))
         if a.adjust and not changes:
-            ap.error("--adjust needs something to change: --clearance, --margin or --cutter")
+            ap.error("--adjust needs something to change: --clearance, --margin, --cutter or --pins")
         try:
             info = read_details(a.details or a.adjust)
             if a.details:

@@ -14,7 +14,7 @@ See `README.md` for usage and options.
    of the blank. All the random choices for the candidate's shape happen here.
    The back depends on the mode:
    - `flip`: the same slots are used on both sides.
-   - `rotate`: the same slots are used, with the wood also turned.
+   - `rotate`: the same slots are used, turned on the back.
    - `two`: the back is a separate copy of the lines, turned and possibly
      mirrored.
 2. **Trim for strength**, `layout()`: lines are clipped to the border and added
@@ -46,8 +46,10 @@ See `README.md` for usage and options.
 ## Output: `store()` and `save()`
 
 - **SVG cutting paths**: real inch sizes, slot outlines as lines and true arcs,
-  and Shaper Origin attributes for cut type, depth and cutter. If the top file
-  can also cut the back, there is one file. Otherwise there is also a back file.
+  and Shaper Origin attributes for cut type, depth and cutter. There is always a
+  top file and a back file. The back file includes any turning or mirroring, so
+  the wood is always just flipped left to right, like a page. `--pins` adds a
+  margin and two guide pin holes.
 - **Preview images**, including the 3D picture used in the instructions.
 - **Cutting steps**: `how_to_cut.md`, plus a PDF if reportlab is installed.
 - **`details.json`**: the settings and measurements needed to make the design
@@ -58,7 +60,8 @@ See `README.md` for usage and options.
 - **Same seed and options** always give the same design. The default seed is
   83705; use `--seed random` for something new.
 - **`--details FILE`** remakes a saved design and checks that it matches.
-- **`--adjust FILE`** changes only clearance, margin or cutter. It keeps the
+- **`--adjust FILE`** changes only clearance, margin or cutter, or adds guide
+  pins. It keeps the
   slots where they were if they still fit, and otherwise repeats the same random
   choices with new spacing.
 

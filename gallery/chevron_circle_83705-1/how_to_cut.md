@@ -10,7 +10,8 @@ python3 trivet.py --pattern chevron --seed 83705 --tries 30
 
 ## Files
 
-- Top and back: `chevron_circle_83705-1.svg`
+- Top: `chevron_circle_83705-1_top.svg`
+- Back: `chevron_circle_83705-1_back.svg` (already turned or mirrored to suit the flip)
 
 ## Sizes
 
@@ -27,9 +28,9 @@ python3 trivet.py --pattern chevron --seed 83705 --tries 30
 
 ## Steps
 
-1. Top: cut the slots in `chevron_circle_83705-1.svg` as pockets.
+1. Top: cut the slots in `chevron_circle_83705-1_top.svg` as pockets.
 2. Before moving the wood, cut out the bounding box (the outer rectangle), right through. Skip this only if the blank is already the exact size.
-3. Flip the wood **top-to-bottom**, like a page of a wall calendar. Do not flip it left-to-right or rotate it.
+3. Flip the wood **left-to-right**, like turning a page. Do not rotate it.
 4. Find the exact centre of the blank, for example with the Shaper's probe and grid, and centre the design on it.
-5. Back: cut the slots in `chevron_circle_83705-1.svg` as pockets again.
+5. Back: cut the slots in `chevron_circle_83705-1_back.svg` as pockets.
 6. Cut the outline of the trivet last, once, right through. Do not cut the bounding box again.

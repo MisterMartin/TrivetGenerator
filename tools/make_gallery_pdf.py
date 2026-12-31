@@ -70,20 +70,21 @@ y=code(c,'python3 trivet.py --count 12                         # twelve designs 
 y=head('Main options',y)
 for o,t in [('--pattern','bars, zigzag, waves, flow, pinwheel, spiral, hexspiral, ripple, boxes, chevron, cube, basket, or random (default)'),
  ('--blank','square, circle, hexagon, or random (default)'),
- ('--mode','How the back is cut. flip: same file; rotate: same file, wood also turned (hexagons get a turned back file); two: separate back file if needed. Default auto'),
+ ('--mode','How the back relates to the top. flip: same slots; rotate: same slots, turned; two: different slots. Default auto'),
  ('--size','Diameter, side, or hexagon width across the flats. Default 7 in'),
  ('--cutter','Cutter diameter. Default 0.25 in'),
  ('--web','Least wood between slots. Default, and smallest allowed: the cutter diameter'),
  ('--margin','Least uncut border around the edge. Default 0.3 in'),
  ('--clearance','Slot width beyond the cutter, for the finish pass. Default 0.03 in'),
  ('--thickness','Wood thickness; each side is cut half this deep, plus 0.01 in. Default 0.5 in'),
+ ('--pins','Adds a margin and a hole at each end for 1/4 in guide pins, which line up the two sides'),
  ('--tries','Candidates compared per design. More is slower but better balanced. Default 40'),
  ('--seed','A whole number, or random for a new design every run. Default 83705'),
  ('--details','An earlier details.json file, to make that design again exactly. Only --out can be used with it'),
- ('--adjust','An earlier details.json file, to change only its --clearance, --margin or --cutter'),
+ ('--adjust','An earlier details.json file, to change only its --clearance, --margin or --cutter, or add --pins'),
  ('--out','Folder to save designs in; created if needed. Default designs')]:
     c.setFont('Courier',9); c.setFillColor('#222222'); c.drawString(M,y-10,o)
-    y=para(c,t,st(9.5),M+82,y,FW-82)-3
+    y=para(c,t,st(9.5),M+82,y,FW-82)-2
 y=para(c,'Lengths are in inches: 0.25, 1/4 and 6mm all work.',st(9.5),M,y-3,FW)
 y=head('What you get',y)
 y=para(c,'Each design is saved in its own folder inside <b>designs</b>, or the folder you name with --out, with the SVG cutting paths, a preview picture, blank size and cutting steps (how_to_cut.pdf) and the settings used (details.json). '
@@ -110,12 +111,7 @@ for i,d in enumerate(ds):
     yb=pic(c,a.crop((0,0,a.width,a.height-10)),(W-w)/2,H-22,w)
     y=para(c,'%s, %s'%(k.capitalize(),{'square':'square blank','circle':'round blank','hexagon':'hexagonal blank'}[b]),st(14,'#222222',True),M,yb-6,W-2*M)
     y=para(c,NOTE[nm],st(10),M,y-3,W-2*M)-8
-    two=os.path.exists(G+'/%s/%s_back.svg'%(nm,nm))
-    over='top-to-bottom' in open(os.path.dirname(d)+'/how_to_cut.md').read()
-    cut={'over':'Cut the top with <b>%s.svg</b>, including the EDGE. Flip the wood <b>top to bottom</b>, not left to right, then cut the same file again.'%nm,
-      'flip':'Cut the top with <b>%s.svg</b>, including the EDGE. Flip the wood left to right without turning it, then cut the same file again.'%nm,
-      'rotate':'Cut the top with <b>%s.svg</b>, including the EDGE. Flip the wood left to right, turn it 90 degrees clockwise, then cut the same file again.'%nm,
-      'two':'Cut the top with <b>%s_top.svg</b>, including the EDGE. Flip the wood left to right without turning it, then cut <b>%s_back.svg</b>.'%(nm,nm)}['two' if two else 'over' if over else 'flip' if j['mode']=='two' else j['mode']]
+    cut='Cut the top with <b>%s_top.svg</b>, including the EDGE. Flip the wood left to right, like a page, without turning it, then cut <b>%s_back.svg</b>.'%(nm,nm)
     half=(W-2*M-20)/2
     sq=b=='square'     # a square's outline cuts the blank to size, so its box is only a guide
     cut=cut.replace('EDGE','outline' if sq else 'bounding box')
@@ -131,7 +127,7 @@ j=json.load(open(G+'/%s/row.json'%ROW)); names=[os.path.basename(d['folder']) fo
 c.bookmarkPage(ROW); c.addOutlineEntry('Two designs from one board',ROW)
 w=460; y=pic(c,Image.open(G+'/%s/%s_preview.png'%(ROW,ROW)),(W-w)/2,H-22,w)
 y=para(c,'Two designs from one board',st(14,'#222222',True),M,y-10,FW)
-y=para(c,'combine.py lays finished designs out in a row, to cut them from one board in one setup. This one holds %s. The back file has them in reverse order, each already turned the right way.'
+y=para(c,'combine.py lays finished designs out in a row, to cut them from one board in one setup. This one holds %s. The back file has them in reverse order.'
   %' and '.join('<a href="#%s" color="#1a5fb4">%s</a>'%(k,k) for k in names),st(10),M,y-3,FW)-8
 half=(FW-20)/2
 y1=para(c,'<b>Cutting</b><br/>Cut the two pin holes and the slots with <b>%s_top.svg</b>. Flip the board end for end over two 1/4 in guide pins, such as cutter shanks, tape it down and take the pins out. '

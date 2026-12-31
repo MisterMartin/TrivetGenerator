@@ -6,7 +6,7 @@
 
 Writes one SVG for the top of the board and one for the back. The board is flipped
 end for end between them, over two pins, so the back file holds the designs in
-reverse order, each turned the way its own instructions say.
+reverse order.
 """
 import argparse
 import json
@@ -22,13 +22,7 @@ from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 
 import trivet
-from trivet import UNITS, shaper_cut
-
-PIN = 0.25           # guide pin diameter; the shank of a 1/4 in cutter works
-HOLE = 0.255         # hole diameter: a snug fit on the pin
-INTO_BASE = 0.25     # how far the holes go into the scrap board underneath
-HOLE_TO_END = 0.25   # least wood beyond a hole
-GUIDE = 'shaper:cutType="guide" fill="none" stroke="#0068FF" stroke-width="0.5"'
+from trivet import GUIDE, HOLE, HOLE_LOOK, PIN, UNITS, hole_depth, shaper_cut
 
 
 # --------------------------------------------------------------------------
@@ -51,10 +45,9 @@ def read_path(d, w, h):
     return out
 
 
-def place(path, turn, dx):
-    """Turn a path clockwise about its centre, then move it along the row."""
-    c, s = [(1, 0), (0, 1), (-1, 0), (0, -1)][turn // 90 % 4]
-    return [(c * x - s * y + dx, s * x + c * y, r, sweep) for x, y, r, sweep in path]
+def place(path, dx):
+    """Move a path along the row."""
+    return [(x + dx, y, r, sweep) for x, y, r, sweep in path]
 
 
 def write_path(path, w, h):
@@ -64,11 +57,6 @@ def write_path(path, w, h):
     for p in path[1:]:
         bits.append("A%.4f,%.4f 0 0 %d %s" % (p[2] * UNITS, p[2] * UNITS, p[3], xy(p)) if p[2] else "L" + xy(p))
     return " ".join(bits) + " Z"
-
-
-def circle(x, diameter):
-    r = diameter / 2
-    return [(x - r, 0, 0, 0), (x + r, 0, r, 1), (x - r, 0, r, 1)]
 
 
 def shape(path):
@@ -94,44 +82,31 @@ def shape(path):
 # Designs
 # --------------------------------------------------------------------------
 def read_svg(path):
-    """The outline and the slots of one of trivet.py's files."""
+    """The slots in one of trivet.py's files, and the trivet's outline (None in a top file with pin holes)."""
     text = path.read_text()
     w, h = [float(v) / UNITS for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', text).groups()]
     paths = re.findall(r'<path shaper:cutType="(\w+)"[^>]*? d="([^"]+)"', text)
     slots = [read_path(d, w, h) for kind, d in paths if kind == "pocket"]
-    if not slots or paths[0][0] != "outside" or 'id="blank"' not in text:
-        raise ValueError("it was made by an older version; make it again with --details")
-    return read_path(paths[0][1], w, h), slots
+    if not slots or 'id="blank"' not in text:
+        raise ValueError(OLD)
+    return read_path(paths[0][1], w, h) if paths[0][0] == "outside" else None, slots
 
 
-def wood_turn(steps):
-    """Degrees the wood is turned clockwise after a left-to-right flip, from the cutting steps."""
-    if "**top-to-bottom**" in steps:
-        return 180
-    if "left-to-right" not in steps:
-        raise ValueError("how_to_cut.md doesn't say how to flip the wood")
-    return 90 if "90 degrees clockwise" in steps else 270 if "90 degrees counterclockwise" in steps else 0
+OLD = "it was made by an older version; make it again with trivet.py --details"
 
 
 def read_design(folder):
-    """One design, with the slots of its back as they are cut after a left-to-right flip."""
     try:
         info = json.loads((folder / "details.json").read_text())
-        files = sorted(folder.glob("*.svg"))
-        top = [f for f in files if f.name.endswith("_top.svg")]
-        back = [f for f in files if f.name.endswith("_back.svg")]
-        if len(files) == 1 and not top and not back:
-            outline, slots = read_svg(files[0])
-            turn = wood_turn((folder / "how_to_cut.md").read_text().partition("## Steps")[2])
-            other = [place(p, -turn, 0) for p in slots]      # the board can't turn, so the design does
-        elif len(files) == 2 and top and back:
-            outline, slots = read_svg(top[0])
-            turn, other = None, read_svg(back[0])[1]
-        else:
-            raise ValueError("expected one SVG, or one _top.svg and one _back.svg")
+        top, back = [sorted(folder.glob("*_%s.svg" % side)) for side in ("top", "back")]
+        if len(top) != 1 or len(back) != 1:
+            raise ValueError(OLD if not top and not back else "expected one _top.svg and one _back.svg")
+        outline, other = read_svg(back[0])
+        if not outline:
+            raise ValueError(OLD)
         x0, y0, x1, y1 = shape(outline).bounds
-        return SimpleNamespace(name=folder.resolve().name, folder=folder, outline=outline, top=slots, back=other,
-                               turn=turn, wide=x1 - x0, high=y1 - y0,
+        return SimpleNamespace(name=folder.resolve().name, folder=folder, outline=outline, top=read_svg(top[0])[1],
+                               back=other, wide=x1 - x0, high=y1 - y0,
                                cutter=info["cutter"], thickness=info["thickness"])
     except (OSError, ValueError, KeyError, AttributeError) as e:
         sys.exit("Can't use %s: %s" % (folder, e))
@@ -161,13 +136,12 @@ def check_match(designs, what, why):
 def lay_out(designs):
     """Set each design's x. Returns the holes' distance from the middle, and the board's size."""
     gap = 2 * designs[0].cutter
-    x = -(sum(d.wide for d in designs) + gap * (len(designs) - 1)) / 2
-    pin = -x + gap + HOLE / 2
+    total = sum(d.wide for d in designs) + gap * (len(designs) - 1)
+    x = -total / 2
     for d in designs:
         d.x = x + d.wide / 2
         x += d.wide + gap
-    return pin, [math.ceil(v * 8 - 1e-6) / 8 for v in
-                 (2 * (pin + HOLE / 2 + HOLE_TO_END), max(d.high for d in designs) + 2 * gap)]
+    return trivet.pin_board(total, max(d.high for d in designs), designs[0].cutter)
 
 
 def write_row(path, designs, pin, board, side, title):
@@ -179,23 +153,19 @@ def write_row(path, designs, pin, board, side, title):
         return '<path %s d="%s"/>' % (settings, write_path(p, w, h))
     pocket = shaper_cut("pocket", trivet.cut_depth(wood), cutter)
     if side == "top":
-        order, holes = designs, shaper_cut("inside", hole_depth(wood), cutter) + ' fill="#FFFFFF" stroke="#000000" stroke-width="0.5"'
+        order, holes = designs, shaper_cut("inside", hole_depth(wood), cutter) + HOLE_LOOK
         rows = []
     else:       # flipped end for end: the last design comes first
         order, holes = designs[::-1], GUIDE
         edge = shaper_cut("outside", trivet.outline_depth(wood), cutter)
-        rows = ['<g id="outlines" fill="#000000">'] + [line(edge, place(d.outline, 0, -d.x)) for d in order] + ["</g>"]
+        rows = ['<g id="outlines" fill="#000000">'] + [line(edge, place(d.outline, -d.x)) for d in order] + ["</g>"]
     for i, d in enumerate(order, 1):
         slots, x = (d.top, d.x) if side == "top" else (d.back, -d.x)
-        rows += ['<g id="slots%d" fill="#7F7F7F">' % i] + [line(pocket, place(p, 0, x)) for p in slots] + ["</g>"]
-    rows += ['<g id="pins">'] + [line(holes, circle(x, HOLE)) for x in (-pin, pin)] + ["</g>"]
+        rows += ['<g id="slots%d" fill="#7F7F7F">' % i] + [line(pocket, place(p, x)) for p in slots] + ["</g>"]
+    rows += trivet.pin_holes(holes, pin, w, h)
     corners = [(-w / 2, -h / 2, 0, 0), (w / 2, -h / 2, 0, 0), (w / 2, h / 2, 0, 0), (-w / 2, h / 2, 0, 0)]
     rows += ['<g id="board">' + line(GUIDE, corners) + "</g>"]
     trivet.svg_file(path, w, h, title, rows)
-
-
-def hole_depth(wood):
-    return wood.thickness + INTO_BASE
 
 
 def preview(path, designs, pin, board, name):
@@ -218,10 +188,10 @@ def preview(path, designs, pin, board, name):
         dr.rectangle([left * ss, top * ss, (left + size[0]) * ss, (top + size[1]) * ss], fill="#d9b383")
         for d in designs:
             near, far = (d.top, d.back) if sign > 0 else (d.back, d.top)
-            near = unary_union([shape(place(p, 0, sign * d.x)) for p in near])
+            near = unary_union([shape(place(p, sign * d.x)) for p in near])
             # the other face, seen through the wood
             far = unary_union([shape([(sign * d.x - x, y, r, 1 - s) for x, y, r, s in p]) for p in far])
-            edge = next(spots(shape(place(d.outline, 0, sign * d.x))))
+            edge = next(spots(shape(place(d.outline, sign * d.x))))
             dr.polygon(edge, fill="#cda573")
             dr.line(edge, fill="#222222", width=2 * ss)
             for q in spots(near):
@@ -261,27 +231,11 @@ def how_to_cut(designs, name, board, command):
              "- **Board:** at least %g in wide x %g in high x %g in thick, with a scrap board of the same size under it"
              % (board[0], board[1], d.thickness),
              "- **Cutter:** %.4g in, for everything. It must reach %.4g in deep for the pin holes." % (d.cutter, deepest),
-             "- **Pin holes:** %.4g in across, for two %.4g in guide pins, such as the shanks of two cutters. %.4g in deep: through the wood and %.4g in into the scrap board."
-             % (HOLE, PIN, deepest, INTO_BASE),
+             trivet.pin_size(d),
              "- **Slot depth:** %.4g in from each side" % trivet.cut_depth(d),
              "- **Outline depth:** %.4g in, right through the wood" % deep,
-             "", "## Important: the two sides only line up if", "",
-             "- the **scrap board and the Shaper's workspace don't move** between the two sides, and",
-             "- both files are placed at **exactly the same position**. They are the same size, with the pin holes in the same places.",
-             "", "## Steps", ""]
-    steps = ["Fix the scrap board firmly to the bench. Tape the wood down on top of it; **moderate taping** is enough for the top cut, "
-             "because nothing is cut free yet.",
-             "Place `%s_top.svg` on the wood and note its position. The blue rectangle is the smallest board that works." % name,
-             "Top: cut the two pin holes, then the slots as pockets. Don't cut any trivets out yet.",
-             "Lift the wood, leaving the scrap board where it is. Clean off the chips and put the two guide pins in the scrap board's holes. "
-             "They should stick up above the wood, so that you can pull them out later.",
-             "Flip the wood **end for end**, left to right like turning a page, and press it down over the pins. "
-             "This time tape it down **securely, with fresh tape under every trivet**, because the trivets will be cut free "
-             "of the surrounding wood.",
-             "**Take both pins out** before cutting. The tape holds the wood from here on.",
-             "Place `%s_back.svg` at the position you noted. Check that its two blue circles are exactly on the pin holes." % name,
-             "Back: cut all the slots as pockets.",
-             "Cut the trivet outlines last, right through."]
+             "", "## Important: the two sides only line up if", ""] + trivet.PIN_IMPORTANT + ["", "## Steps", ""]
+    steps = trivet.pin_steps(name, row=True)
     lines += ["%d. %s" % (i, s) for i, s in enumerate(steps, 1)]
     return "\n".join(lines) + "\n"
 
@@ -322,7 +276,7 @@ def main(argv=None):
         print("No how_to_cut.pdf: that needs reportlab (python3 -m pip install -r requirements.txt)")
     (folder / "row.json").write_text(json.dumps(dict(
         command=command, cutter=designs[0].cutter, thickness=designs[0].thickness, board=board, pin_from_middle=pin,
-        designs=[dict(folder=str(d.folder), x=d.x, turn=d.turn) for d in designs]), indent=2) + "\n")
+        designs=[dict(folder=str(d.folder), x=d.x) for d in designs]), indent=2) + "\n")
     print("%d designs, board at least %g x %g in  -> %s" % (len(designs), board[0], board[1], folder))
 
 

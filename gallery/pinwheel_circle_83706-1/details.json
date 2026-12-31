@@ -1,18 +1,23 @@
 {
-  "pattern": "pinwheel",
   "blank": "random",
-  "mode": "flip",
   "size": 7.0,
   "cutter": 0.25,
   "clearance": 0.03,
   "web": null,
   "margin": 0.3,
   "thickness": 0.5,
+  "pins": false,
   "count": 1,
   "tries": 30,
   "seed": 83706,
   "out": "gallery",
   "number": 1,
+  "requested": {
+    "pattern": "random",
+    "mode": "auto"
+  },
+  "pattern": "pinwheel",
+  "mode": "flip",
   "parameters": {
     "arms": 8,
     "twist_degrees": 79.26735807345374,
@@ -28,8 +33,8 @@
     "largest_dark": 1.4153444810363307,
     "longest_window": 0.5818952423764867,
     "unevenness": 0.08508586166243658,
-    "off_centre": 6.933549185876464e-16,
+    "off_centre": 5.472751688155974e-16,
     "hidden_ends": 0
   },
-  "score": 80.51517937570803
+  "score": 80.51517937570804
 }
